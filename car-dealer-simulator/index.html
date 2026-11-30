@@ -41,9 +41,10 @@ const toastEl=document.getElementById("toast");
 const actions=document.getElementById("actions");
 if(!window.THREE){toastEl.style.display="block";toastEl.textContent="3D engine could not load. Check your internet connection and reload.";return;}
 const scene=new THREE.Scene();
+scene.environment=null; // lightweight high-quality scene profile
 scene.background=new THREE.Color(0x9bbdd1);
-scene.fog=new THREE.Fog(0x9bbdd1,48,115);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,220);
+scene.fog=new THREE.Fog(0x9bbdd1,62,145);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,220);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance",precision:"highp"});
 // Ultra visual profile (100): sharper rendering with a mobile-friendly pixel-ratio cap.
 const QUALITY_LEVEL=100;
@@ -52,6 +53,7 @@ applyVisualQuality();
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate=true;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.16;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
