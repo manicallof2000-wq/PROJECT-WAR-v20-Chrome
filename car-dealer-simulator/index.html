@@ -314,16 +314,22 @@ function loop(now){
  customers.forEach(function(c){if(c.active&&!player.driving){c.phase+=dt*.45;const tx=Math.sin(c.phase*.7)*12;const tz=-2+Math.cos(c.phase*.55)*5;c.mesh.position.x+=(tx-c.mesh.position.x)*dt*.22;c.mesh.position.z+=(tz-c.mesh.position.z)*dt*.22;c.mesh.rotation.y=Math.atan2(tx-c.mesh.position.x,tz-c.mesh.position.z);}});
  const forward=keys.w||keys.arrowup||(!player.driving&&keys.gas),back=keys.s||keys.arrowdown||(!player.driving&&keys.brake),left=keys.a||keys.arrowleft||keys.left,right=keys.d||keys.arrowright||keys.right;
  if(player.driving){
-  if(forward||keys.gas)player.speed=Math.min(14,player.speed+12*dt);
-  else if(back||keys.brake)player.speed=Math.max(-4,player.speed-17*dt);
-  else player.speed*=Math.pow(.95,dt*60);
-  if(left)player.car.rotation.y+=2*dt*(player.speed>=0?1:-1);
-  if(right)player.car.rotation.y-=2*dt*(player.speed>=0?1:-1);
-  player.car.position.x+=Math.sin(player.car.rotation.y)*player.speed*dt;
-  player.car.position.z+=Math.cos(player.car.rotation.y)*player.speed*dt;
-  player.car.userData.mileage+=Math.abs(player.speed*dt)*.08;player.car.userData.fuel=Math.max(0,(player.car.userData.fuel||70)-Math.abs(player.speed)*dt*.055);
-  player.car.position.x=THREE.MathUtils.clamp(player.car.position.x,-45,45);
-  player.car.position.z=THREE.MathUtils.clamp(player.car.position.z,-39,26);
+  // smoother acceleration, handbrake-like deceleration, and responsive steering
+  if(player.car.userData.fuel<=0){player.speed*=Math.pow(.82,dt*60);toast("Out of fuel — return to the dealership.");}
+  else if(forward||keys.gas)player.speed=Math.min(17,player.speed+9.5*dt);
+  else if(back||keys.brake){player.speed=Math.max(-5,player.speed-19*dt);}
+  else player.speed*=Math.pow(.985,dt*60);
+  const steerScale=Math.min(1,Math.abs(player.speed)/3+.18);
+  if(left)player.car.rotation.y+=1.75*dt*steerScale*(player.speed>=0?1:-1);
+  if(right)player.car.rotation.y-=1.75*dt*steerScale*(player.speed>=0?1:-1);
+  const nx=player.car.position.x+Math.sin(player.car.rotation.y)*player.speed*dt;
+  const nz=player.car.position.z+Math.cos(player.car.rotation.y)*player.speed*dt;
+  // Stop at the road/showroom bounds rather than teleporting through them.
+  player.car.position.x=THREE.MathUtils.clamp(nx,-44,44);
+  player.car.position.z=THREE.MathUtils.clamp(nz,-38,25);
+  if(player.car.position.x!==nx||player.car.position.z!==nz)player.speed*=.45;
+  player.car.userData.mileage+=Math.abs(player.speed*dt)*.08;
+  player.car.userData.fuel=Math.max(0,(player.car.userData.fuel||70)-Math.abs(player.speed)*dt*.045);
   player.x=player.car.position.x;player.z=player.car.position.z;player.yaw=player.car.rotation.y;
  }else{
   const move=forward?1:back?-1:0;
@@ -337,6 +343,7 @@ function loop(now){
  const daylight=(Math.sin(elapsed*.035)+1)/2;sun.intensity=1.2+daylight*1.3;
  if(player.driving){const info=document.getElementById("driveInfo");if(info)info.textContent="Speed "+Math.abs(Math.round(player.speed*3.6))+" km/h · Odometer "+Math.round(player.car.userData.mileage).toLocaleString()+" km";}
  if(actionClock>.3){showActions();actionClock=0;}
+ if(player.driving&&player.car){const target=new THREE.Vector3(player.car.position.x-Math.sin(player.car.rotation.y)*8,player.car.position.y+4.4,player.car.position.z-Math.cos(player.car.rotation.y)*8);camera.position.lerp(target,.09);camera.lookAt(player.car.position.x,player.car.position.y+1,player.car.position.z+Math.cos(player.car.rotation.y)*3);}
  renderer.render(scene,camera);
 }
 camera.position.set(0,5,22);camera.lookAt(0,1,13);
