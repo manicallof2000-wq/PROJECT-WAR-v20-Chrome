@@ -114,31 +114,50 @@ function handleCommand(player, message) {
 try {
   world.afterEvents.playerSpawn.subscribe((event) => {
     if (event.initialSpawn) {
-      system.run(() => tell(event.player, "اسکریپت مود فعال شد. برای آزمایش بنویس: !guard status"));
+      system.run(() => tell(event.player, "اسکریپت مود فعال شد. دستور آزمایش: /scriptevent mani:guard status"));
     }
   });
 } catch (error) {
   // If this event is unavailable, the chat handler below can still run.
 }
 
-// Prefer the after-chat event when available. It runs in writable mode;
-// fall back to before-chat on API versions that expose only that signal.
-const chatSignal = world.afterEvents.chatSend ?? world.beforeEvents.chatSend;
-if (chatSignal) {
-  chatSignal.subscribe((event) => {
-    const message = event.message.trim();
-    if (!/^!guard(?:\s|$)/i.test(message)) return;
-    if ("cancel" in event) event.cancel = true;
-    const player = event.sender;
-    system.run(() => {
-      try {
-        handleCommand(player, message);
-      } catch (error) {
-        tell(player, "خطا در اجرای دستور: " + String(error));
-      }
+// Chat events are pre-release in some Bedrock API versions.
+// Subscribe when available, but also provide the stable /scriptevent route.
+for (const chatSignal of [world.afterEvents.chatSend, world.beforeEvents.chatSend]) {
+  if (!chatSignal) continue;
+  try {
+    chatSignal.subscribe((event) => {
+      const message = event.message.trim();
+      if (!/^!guard(?:\s|$)/i.test(message)) return;
+      if ("cancel" in event) event.cancel = true;
+      const player = event.sender;
+      system.run(() => {
+        try {
+          handleCommand(player, message);
+        } catch (error) {
+          tell(player, "خطا در اجرای دستور: " + String(error));
+        }
+      });
     });
-  });
+  } catch {
+    // This chat signal may not be enabled by the current API version.
+  }
 }
+
+// Stable command route: /scriptevent mani:guard <action>
+system.afterEvents.scriptEventReceive.subscribe((event) => {
+  if (event.id !== "mani:guard") return;
+  const player = event.sourceEntity ?? event.initiator;
+  if (!player || player.typeId !== "minecraft:player") return;
+  const action = (event.message || "help").trim();
+  system.run(() => {
+    try {
+      handleCommand(player, "!guard " + action);
+    } catch (error) {
+      tell(player, "خطا در اجرای دستور: " + String(error));
+    }
+  });
+});
 
 // Cancel all damage to players while they are inside the active safe zone.
 world.beforeEvents.entityHurt.subscribe((event) => {
