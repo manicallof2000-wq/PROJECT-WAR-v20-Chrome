@@ -110,6 +110,17 @@ function handleCommand(player, message) {
   tell(player, "دستورها: !guard pos1 | pos2 | on | off | status | clear");
 }
 
+// Startup diagnostic: confirms that the script module loaded in the world.
+try {
+  world.afterEvents.playerSpawn.subscribe((event) => {
+    if (event.initialSpawn) {
+      system.run(() => tell(event.player, "اسکریپت مود فعال شد. برای آزمایش بنویس: !guard status"));
+    }
+  });
+} catch (error) {
+  // If this event is unavailable, the chat handler below can still run.
+}
+
 // Prefer the after-chat event when available. It runs in writable mode;
 // fall back to before-chat on API versions that expose only that signal.
 const chatSignal = world.afterEvents.chatSend ?? world.beforeEvents.chatSend;
