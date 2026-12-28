@@ -3,13 +3,14 @@
 A script-based Behavior Pack for Minecraft Bedrock.
 
 ## Commands
-- `!guard help` — show commands.
-- `!guard pos1` — save the first corner at the player's current block.
-- `!guard pos2` — save the opposite corner.
-- `!guard on` — enable protection after both corners are set.
-- `!guard off` — disable protection.
-- `!guard status` — show saved bounds and state.
-- `!guard clear` — clear the saved zone.
+- `/mani:guard help` — show commands.
+- `/mani:guard pos1` — save the first corner at the player's current block.
+- `/mani:guard pos2` — save the opposite corner.
+- `/mani:guard on` — enable protection after both corners are set.
+- `/mani:guard off` — disable protection.
+- `/mani:guard status` — show saved bounds and state.
+- `/mani:guard clear` — clear the saved zone.
+- Main route: `/mani:guard status` (custom Script API command).
 - Alternative route: `/scriptevent mani:guard status` (requires cheats).
 
 ## Behavior
@@ -19,6 +20,7 @@ A script-based Behavior Pack for Minecraft Bedrock.
 - The zone applies only in the dimension where it was created.
 
 ## Compatibility and testing
-- Manifest dependency remains `@minecraft/server` 2.0.0 to avoid raising the required API level without a confirmed mapping for the user's exact game build.
-- The chat command listener uses the cancellable `world.beforeEvents.chatSend` event and defers command work to the next tick.
+- The manifest uses the stable `@minecraft/server` 2.1.0 API needed for custom commands.
+- Commands are registered during `system.beforeEvents.startup`; this avoids depending on the pre-release `world.beforeEvents.chatSend` event.
+- Use `/mani:guard help` in chat to see the available actions.
 - GitHub Actions packaging success only confirms archive creation. The pack still requires in-game testing on Minecraft Bedrock 26.33; damage cancellation and mob movement must be verified there.
