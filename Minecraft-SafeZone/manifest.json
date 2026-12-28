@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Mani AI Guard – SafeZone",
-    "description": "Mani's configurable safe zone: player protection, hostile mob control, and reliable commands.",
+    "name": "Mani",
+    "description": "Mani SafeZone — player protection and hostile mob control.",
     "uuid": "f90a2ec5-2c2f-4d6b-9a9d-4c7a6d2c8f11",
     "version": [
       1,
       0,
-      7
+      9
     ],
     "min_engine_version": [
       1,
@@ -23,7 +23,7 @@
       "version": [
         1,
         0,
-        7
+        9
       ],
       "entry": "scripts/main.js"
     }
