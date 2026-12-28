@@ -1,6 +1,6 @@
-import { world, system, CustomCommandParamType, CommandPermissionLevel } from "@minecraft/server";
+import { world, system, CustomCommandParamType, CommandPermissionLevel, CustomCommandStatus } from "@minecraft/server";
 
-const VERSION = "1.0.9";
+const VERSION = "1.0.10";
 const KEY = "ai_guard_safezone_v1";
 const PREFIX = "§b[Mani]§r ";
 const DIMENSIONS = new Set(["minecraft:overworld", "minecraft:nether", "minecraft:the_end"]);
@@ -119,37 +119,41 @@ let commandRegistrationStatus = "در انتظار ثبت فرمان";
 // Startup confirmation reports both script loading and custom-command registration.
 try {
   world.afterEvents.playerSpawn.subscribe((event) => {
-    if (event.initialSpawn) {
-      system.run(() => tell(event.player, "نسخه " + VERSION + " بارگذاری شد. وضعیت فرمان: " + commandRegistrationStatus + ""));
-    }
+    system.run(() => tell(event.player, "نسخه " + VERSION + " بارگذاری شد. وضعیت فرمان: " + commandRegistrationStatus));
   });
 } catch {}
 
-// Register a stable Script API custom command instead of relying on the
-// pre-release chatSend events. Usage: /mani:guard <action>
+// Register a stable Script API custom command.
+// Usage: /mani:guard [help|pos1|pos2|on|off|status|clear]
 try {
   system.beforeEvents.startup.subscribe((event) => {
-    const registry = event.customCommandRegistry;
-    registry.registerEnum("mani:guard_action", ["help", "pos1", "pos2", "on", "off", "status", "clear"]);
-    registry.registerCommand({
-      name: "mani:guard",
-      description: "Manage Mani AI Guard safe zone",
-      permissionLevel: CommandPermissionLevel.Any,
-      optionalParameters: [
-        { type: CustomCommandParamType.Enum, name: "mani:guard_action" }
-      ]
-    }, (origin, action) => {
-      const player = origin.sourceEntity;
-      if (player?.typeId !== "minecraft:player") return;
-      system.run(() => {
-        try { handleCommand(player, "!guard " + String(action ?? "help")); }
-        catch (error) { tell(player, "خطای دستور: " + String(error)); }
+    try {
+      event.customCommandRegistry.registerCommand({
+        name: "mani:guard",
+        description: "Manage Mani safe zone",
+        permissionLevel: CommandPermissionLevel.Any,
+        cheatsRequired: false,
+        optionalParameters: [
+          { type: CustomCommandParamType.String, name: "action" }
+        ]
+      }, (origin, action) => {
+        const player = origin.sourceEntity ?? origin.initiator;
+        if (player?.typeId !== "minecraft:player") {
+          return { status: CustomCommandStatus.Failure, message: "This command can only be used by a player." };
+        }
+        system.run(() => {
+          try { handleCommand(player, "!guard " + String(action ?? "help")); }
+          catch (error) { tell(player, "خطای دستور: " + String(error)); }
+        });
+        return { status: CustomCommandStatus.Success };
       });
-    });
-    commandRegistrationStatus = "ثبت شد؛ /mani:guard help";
+      commandRegistrationStatus = "ثبت شد؛ /mani:guard help";
+    } catch (error) {
+      commandRegistrationStatus = "خطا در ثبت: " + String(error);
+    }
   });
 } catch (error) {
-  commandRegistrationStatus = "خطا در ثبت: " + String(error);
+  commandRegistrationStatus = "خطا در آماده‌سازی: " + String(error);
 }
 
 // Alternate command route: /scriptevent mani:guard <action>
