@@ -18,3 +18,12 @@ The script uses the `@minecraft/server` 2.0.0 API. The cancellable `world.before
 
 ## Packaging
 Zip the contents of this folder (not the enclosing folder) so that `manifest.json` is at the archive root, then rename the ZIP to `.mcpack`.
+
+
+## Version 1.0.1
+- Command processing is deferred out of the read-only chat event.
+- The safe zone is tied to the dimension where it was created.
+- Player damage is cancelled inside the active zone.
+- Hostile mobs are moved outside the zone on a periodic check.
+
+Runtime behavior still needs to be tested in Minecraft Bedrock.
