@@ -16,9 +16,9 @@ jobs:
       - name: Package mcpack
         run: |
           cd Minecraft-SafeZone
-          zip -r ../AI_Guard_SafeZone.mcpack manifest.json scripts
+          zip -r ../Mani_1.0.9.mcpack manifest.json scripts
       - name: Upload mcpack
         uses: actions/upload-artifact@v4
         with:
-          name: AI_Guard_SafeZone
-          path: AI_Guard_SafeZone.mcpack
+          name: Mani_1.0.9
+          path: Mani_1.0.9.mcpack
