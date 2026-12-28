@@ -1,8 +1,8 @@
 import { world, system, CustomCommandParamType, CommandPermissionLevel } from "@minecraft/server";
 
-const VERSION = "1.0.7";
+const VERSION = "1.0.9";
 const KEY = "ai_guard_safezone_v1";
-const PREFIX = "§b[Mani AI Guard]§r ";
+const PREFIX = "§b[Mani]§r ";
 const DIMENSIONS = new Set(["minecraft:overworld", "minecraft:nether", "minecraft:the_end"]);
 
 function tell(player, message) {
