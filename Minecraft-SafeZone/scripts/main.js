@@ -1,44 +1,30 @@
 import { world, system } from "@minecraft/server";
 
+const VERSION = "1.0.6";
 const KEY = "ai_guard_safezone_v1";
-const PREFIX = "§b[AI Guard]§r ";
-const DIMENSIONS = [
-  { id: "minecraft:overworld", key: "overworld" },
-  { id: "minecraft:nether", key: "nether" },
-  { id: "minecraft:the_end", key: "the_end" }
-];
+const PREFIX = "§b[Mani AI Guard]§r ";
+const DIMENSIONS = new Set(["minecraft:overworld", "minecraft:nether", "minecraft:the_end"]);
+
+function tell(player, message) {
+  try { player.sendMessage(PREFIX + message); } catch {}
+}
 
 function loadZone() {
   try {
     const raw = world.getDynamicProperty(KEY);
-    if (!raw) return null;
+    if (typeof raw !== "string" || !raw.length) return null;
     const zone = JSON.parse(raw);
     if (!zone || typeof zone !== "object") return null;
     return zone;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
 function saveZone(zone) {
   world.setDynamicProperty(KEY, JSON.stringify(zone));
 }
 
-function inside(point, zone) {
-  return point.x >= zone.min.x && point.x <= zone.max.x &&
-    point.y >= zone.min.y && point.y <= zone.max.y &&
-    point.z >= zone.min.z && point.z <= zone.max.z;
-}
-
-function tell(player, message) {
-  try {
-    player.sendMessage(PREFIX + message);
-  } catch {
-    // Player may have left the world.
-  }
-}
-
 function buildBounds(zone) {
+  if (!zone?.p1 || !zone?.p2) return false;
   zone.min = {
     x: Math.min(zone.p1.x, zone.p2.x),
     y: Math.min(zone.p1.y, zone.p2.y),
@@ -49,12 +35,28 @@ function buildBounds(zone) {
     y: Math.max(zone.p1.y, zone.p2.y),
     z: Math.max(zone.p1.z, zone.p2.z)
   };
+  return true;
 }
 
-function handleCommand(player, message) {
-  const args = message.trim().toLowerCase().split(/\s+/);
-  const action = args[1] ?? "help";
+function isInside(location, zone) {
+  return !!zone?.min && !!zone?.max &&
+    location.x >= zone.min.x && location.x <= zone.max.x &&
+    location.y >= zone.min.y && location.y <= zone.max.y &&
+    location.z >= zone.min.z && location.z <= zone.max.z;
+}
+
+function help(player) {
+  tell(player, "دستورها: !guard pos1 | pos2 | on | off | status | clear | help");
+}
+
+function handleCommand(player, rawMessage) {
+  const message = String(rawMessage ?? "").trim();
+  const match = /^!?guard(?:\s+(.*))?$/i.exec(message);
+  if (!match) return;
+  const action = (match[1] || "help").trim().toLowerCase().split(/\s+/)[0];
   let zone = loadZone();
+
+  if (action === "help") { help(player); return; }
 
   if (action === "pos1" || action === "pos2") {
     const point = {
@@ -62,14 +64,28 @@ function handleCommand(player, message) {
       y: Math.floor(player.location.y),
       z: Math.floor(player.location.z)
     };
-    zone ??= { enabled: false, p1: null, p2: null, dimensionId: player.dimension.id };
+    if (!zone || zone.dimensionId !== player.dimension.id) {
+      zone = { enabled: false, p1: null, p2: null, dimensionId: player.dimension.id };
+    }
     zone.enabled = false;
     zone.dimensionId = player.dimension.id;
     zone[action] = point;
-    if (zone.p1 && zone.p2) buildBounds(zone);
+    buildBounds(zone);
     saveZone(zone);
     tell(player, action.toUpperCase() + " ثبت شد: " + point.x + ", " + point.y + ", " + point.z);
-    if (zone.p1 && zone.p2) tell(player, "هر دو گوشه ثبت شدند. برای فعال‌سازی: !guard on");
+    if (zone.p1 && zone.p2) tell(player, "هر دو گوشه ثبت شدند. برای فعال‌سازی !guard on را بزن.");
+    else tell(player, "حالا به گوشهٔ مقابل برو و !guard " + (action === "pos1" ? "pos2" : "pos1") + " را بزن.");
+    return;
+  }
+
+  if (action === "status") {
+    if (!zone) { tell(player, "هنوز محدوده‌ای ثبت نشده است."); return; }
+    if (!buildBounds(zone)) { tell(player, "فقط یک گوشه ثبت شده؛ گوشهٔ دوم را هم مشخص کن."); return; }
+    saveZone(zone);
+    tell(player, (zone.enabled ? "محافظت روشن است. " : "محافظت خاموش است. ") +
+      "بُعد: " + zone.dimensionId + " | از " +
+      zone.min.x + "," + zone.min.y + "," + zone.min.z + " تا " +
+      zone.max.x + "," + zone.max.y + "," + zone.max.z);
     return;
   }
 
@@ -79,7 +95,7 @@ function handleCommand(player, message) {
       return;
     }
     if (zone.dimensionId !== player.dimension.id) {
-      tell(player, "برای تغییر وضعیت، وارد همان بُعدی شو که محدوده را در آن ساختی.");
+      tell(player, "برای تغییر وضعیت وارد همان بُعدی شو که محدوده را ساختی.");
       return;
     }
     buildBounds(zone);
@@ -89,109 +105,96 @@ function handleCommand(player, message) {
     return;
   }
 
-  if (action === "status") {
-    if (!zone?.p1 || !zone?.p2) {
-      tell(player, "هنوز محدوده‌ای ثبت نشده است.");
-      return;
-    }
-    tell(player, (zone.enabled ? "محافظت روشن است. " : "محافظت خاموش است. ") +
-      "بُعد: " + zone.dimensionId + " | از " +
-      zone.min.x + "," + zone.min.y + "," + zone.min.z + " تا " +
-      zone.max.x + "," + zone.max.y + "," + zone.max.z);
-    return;
-  }
-
   if (action === "clear") {
-    saveZone({ enabled: false, p1: null, p2: null, dimensionId: player.dimension.id });
+    saveZone({ enabled: false, p1: null, p2: null, min: null, max: null, dimensionId: player.dimension.id });
     tell(player, "محدوده پاک شد.");
     return;
   }
 
-  tell(player, "دستورها: !guard pos1 | pos2 | on | off | status | clear");
+  tell(player, "دستور ناشناخته است. برای راهنما !guard help را بزن.");
 }
 
-// Startup diagnostic: confirms that the script module loaded in the world.
+// Startup confirmation: this proves the behavior-pack script loaded.
 try {
   world.afterEvents.playerSpawn.subscribe((event) => {
     if (event.initialSpawn) {
-      system.run(() => tell(event.player, "اسکریپت مود فعال شد. دستور آزمایش: /scriptevent mani:guard status"));
+      system.run(() => tell(event.player, "نسخه " + VERSION + " فعال شد. برای راهنما !guard help را بزن."));
     }
+  });
+} catch {}
+
+// Use one chat event only. The before-event is cancellable, then work is
+// deferred to the next tick because before-event callbacks are read-only.
+try {
+  world.beforeEvents.chatSend.subscribe((event) => {
+    const message = String(event.message ?? "").trim();
+    if (!/^!guard(?:\s|$)/i.test(message)) return;
+    event.cancel = true;
+    const player = event.sender;
+    system.run(() => {
+      try { handleCommand(player, message); }
+      catch (error) { tell(player, "خطای دستور: " + String(error)); }
+    });
   });
 } catch (error) {
-  // If this event is unavailable, the chat handler below can still run.
+  // The startup message remains available to diagnose an unsupported chat API.
 }
 
-// Chat events are pre-release in some Bedrock API versions.
-// Subscribe when available, but also provide the stable /scriptevent route.
-for (const chatSignal of [world.afterEvents.chatSend, world.beforeEvents.chatSend]) {
-  if (!chatSignal) continue;
-  try {
-    chatSignal.subscribe((event) => {
-      const message = event.message.trim();
-      if (!/^!guard(?:\s|$)/i.test(message)) return;
-      if ("cancel" in event) event.cancel = true;
-      const player = event.sender;
-      system.run(() => {
-        try {
-          handleCommand(player, message);
-        } catch (error) {
-          tell(player, "خطا در اجرای دستور: " + String(error));
-        }
-      });
-    });
-  } catch {
-    // This chat signal may not be enabled by the current API version.
-  }
-}
+// Alternate command route: /scriptevent mani:guard <action>
+try {
+  system.afterEvents.scriptEventReceive.subscribe((event) => {
+    if (event.id !== "mani:guard") return;
+    let player = event.sourceEntity ?? event.initiator;
+    if (player?.typeId !== "minecraft:player") player = undefined;
 
-// Stable command route: /scriptevent mani:guard <action>
-system.afterEvents.scriptEventReceive.subscribe((event) => {
-  if (event.id !== "mani:guard") return;
-  const player = event.sourceEntity ?? event.initiator;
-  if (!player || player.typeId !== "minecraft:player") return;
-  const action = (event.message || "help").trim();
-  system.run(() => {
-    try {
-      handleCommand(player, "!guard " + action);
-    } catch (error) {
-      tell(player, "خطا در اجرای دستور: " + String(error));
+    // Some command sources do not attach a player entity. Only use this
+    // fallback in a single-player world; never guess in multiplayer.
+    if (!player) {
+      const players = world.getAllPlayers();
+      if (players.length === 1) player = players[0];
     }
+    if (!player) {
+      world.sendMessage(PREFIX + "رویداد دریافت شد، اما بازیکن مشخص نیست. از دستور چت !guard status استفاده کن.");
+      return;
+    }
+    const action = String(event.message ?? "help").trim();
+    system.run(() => {
+      try { handleCommand(player, "!guard " + action); }
+      catch (error) { tell(player, "خطای ScriptEvent: " + String(error)); }
+    });
   });
-});
+} catch (error) {
+  // The normal chat route can still work if ScriptEvent is unavailable.
+}
 
-// Cancel all damage to players while they are inside the active safe zone.
-world.beforeEvents.entityHurt.subscribe((event) => {
-  const zone = loadZone();
-  if (!zone?.enabled || !zone.min || !zone.max) return;
-  const victim = event.hurtEntity;
-  if (victim?.typeId !== "minecraft:player") return;
-  if (victim.dimension.id !== zone.dimensionId) return;
-  if (inside(victim.location, zone)) event.cancel = true;
-});
+// Protect players from all damage while they are inside the active zone.
+try {
+  world.beforeEvents.entityHurt.subscribe((event) => {
+    const zone = loadZone();
+    if (!zone?.enabled || !zone.dimensionId || !zone.min || !zone.max) return;
+    const victim = event.hurtEntity;
+    if (victim?.typeId !== "minecraft:player") return;
+    if (victim.dimension.id !== zone.dimensionId) return;
+    if (isInside(victim.location, zone)) event.cancel = true;
+  });
+} catch {}
 
-// Keep hostile mobs outside the zone. This checks only the dimension where
-// the zone was created and uses the documented monster type family.
+// Move hostile mobs out of the protected cuboid. Teleport is attempted only
+// after the entity is found inside the zone; blocked destinations are ignored.
 system.runInterval(() => {
   const zone = loadZone();
-  if (!zone?.enabled || !zone.min || !zone.max || !zone.dimensionId) return;
-
-  const dimensionInfo = DIMENSIONS.find((entry) => entry.id === zone.dimensionId);
-  if (!dimensionInfo) return;
-
+  if (!zone?.enabled || !zone.min || !zone.max || !DIMENSIONS.has(zone.dimensionId)) return;
   let dimension;
-  try {
-    dimension = world.getDimension(dimensionInfo.key);
-  } catch {
-    return;
-  }
+  try { dimension = world.getDimension(zone.dimensionId); } catch { return; }
 
-  for (const entity of dimension.getEntities()) {
+  let monsters;
+  try { monsters = dimension.getEntities({ families: ["monster"] }); }
+  catch { return; }
+
+  for (const entity of monsters) {
     try {
-      if (entity.typeId === "minecraft:player") continue;
-      const family = entity.getComponent("minecraft:type_family");
-      if (!family?.hasTypeFamily("monster") || !inside(entity.location, zone)) continue;
-
       const p = entity.location;
+      if (!isInside(p, zone)) continue;
       const candidates = [
         { x: zone.min.x - 2, y: p.y, z: p.z },
         { x: zone.max.x + 2, y: p.y, z: p.z },
@@ -201,10 +204,7 @@ system.runInterval(() => {
       candidates.sort((a, b) =>
         Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)
       );
-
-      entity.teleport(candidates[0], { dimension, checkForBlocks: false });
-    } catch {
-      // Ignore entities that unload or cannot be moved.
-    }
+      entity.teleport(candidates[0], { dimension, checkForBlocks: true });
+    } catch {}
   }
-}, 10);
+}, 20);
