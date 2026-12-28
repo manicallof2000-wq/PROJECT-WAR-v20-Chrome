@@ -1,8 +1,8 @@
 {
   "format_version": 2,
   "header": {
-    "name": "AI Guard SafeZone",
-    "description": "Configurable safe zone: player damage protection and hostile mob removal.",
+    "name": "Mani AI Guard – SafeZone",
+    "description": "Mani's configurable safe zone: player damage protection and hostile mob removal.",
     "uuid": "f90a2ec5-2c2f-4d6b-9a9d-4c7a6d2c8f11",
     "version": [
       1,
@@ -33,5 +33,10 @@
       "module_name": "@minecraft/server",
       "version": "2.0.0"
     }
-  ]
+  ],
+  "metadata": {
+    "authors": [
+      "Mani"
+    ]
+  }
 }
