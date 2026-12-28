@@ -1,6 +1,6 @@
-import { world, system } from "@minecraft/server";
+import { world, system, CustomCommandParamType, CustomCommandPermissionLevel } from "@minecraft/server";
 
-const VERSION = "1.0.6";
+const VERSION = "1.0.7";
 const KEY = "ai_guard_safezone_v1";
 const PREFIX = "§b[Mani AI Guard]§r ";
 const DIMENSIONS = new Set(["minecraft:overworld", "minecraft:nether", "minecraft:the_end"]);
@@ -46,12 +46,12 @@ function isInside(location, zone) {
 }
 
 function help(player) {
-  tell(player, "دستورها: !guard pos1 | pos2 | on | off | status | clear | help");
+  tell(player, "دستورها: /mani:guard help | pos1 | pos2 | on | off | status | clear");
 }
 
 function handleCommand(player, rawMessage) {
   const message = String(rawMessage ?? "").trim();
-  const match = /^!?guard(?:\s+(.*))?$/i.exec(message);
+  const match = /^[!/]?(?:mani:)?guard(?:\\s+(.*))?$/i.exec(message);
   if (!match) return;
   const action = (match[1] || "help").trim().toLowerCase().split(/\s+/)[0];
   let zone = loadZone();
@@ -73,7 +73,7 @@ function handleCommand(player, rawMessage) {
     buildBounds(zone);
     saveZone(zone);
     tell(player, action.toUpperCase() + " ثبت شد: " + point.x + ", " + point.y + ", " + point.z);
-    if (zone.p1 && zone.p2) tell(player, "هر دو گوشه ثبت شدند. برای فعال‌سازی !guard on را بزن.");
+    if (zone.p1 && zone.p2) tell(player, "هر دو گوشه ثبت شدند. برای فعال‌سازی /mani:guard on را بزن.");
     else tell(player, "حالا به گوشهٔ مقابل برو و !guard " + (action === "pos1" ? "pos2" : "pos1") + " را بزن.");
     return;
   }
@@ -91,7 +91,7 @@ function handleCommand(player, rawMessage) {
 
   if (action === "on" || action === "off") {
     if (!zone?.p1 || !zone?.p2) {
-      tell(player, "اول دو گوشه را با !guard pos1 و !guard pos2 مشخص کن.");
+      tell(player, "اول دو گوشه را با /mani:guard pos1 و /mani:guard pos2 مشخص کن.");
       return;
     }
     if (zone.dimensionId !== player.dimension.id) {
@@ -111,33 +111,45 @@ function handleCommand(player, rawMessage) {
     return;
   }
 
-  tell(player, "دستور ناشناخته است. برای راهنما !guard help را بزن.");
+  tell(player, "دستور ناشناخته است. برای راهنما /mani:guard help را بزن.");
 }
 
-// Startup confirmation: this proves the behavior-pack script loaded.
+let commandRegistrationStatus = "در انتظار ثبت فرمان";
+
+// Startup confirmation reports both script loading and custom-command registration.
 try {
   world.afterEvents.playerSpawn.subscribe((event) => {
     if (event.initialSpawn) {
-      system.run(() => tell(event.player, "نسخه " + VERSION + " فعال شد. برای راهنما !guard help را بزن."));
+      system.run(() => tell(event.player, "نسخه " + VERSION + " بارگذاری شد. وضعیت فرمان: " + commandRegistrationStatus + ""));
     }
   });
 } catch {}
 
-// Use one chat event only. The before-event is cancellable, then work is
-// deferred to the next tick because before-event callbacks are read-only.
+// Register a stable Script API custom command instead of relying on the
+// pre-release chatSend events. Usage: /mani:guard <action>
 try {
-  world.beforeEvents.chatSend.subscribe((event) => {
-    const message = String(event.message ?? "").trim();
-    if (!/^!guard(?:\s|$)/i.test(message)) return;
-    event.cancel = true;
-    const player = event.sender;
-    system.run(() => {
-      try { handleCommand(player, message); }
-      catch (error) { tell(player, "خطای دستور: " + String(error)); }
+  system.beforeEvents.startup.subscribe((event) => {
+    const registry = event.customCommandRegistry;
+    registry.registerEnum("mani:guard_action", ["help", "pos1", "pos2", "on", "off", "status", "clear"]);
+    registry.registerCommand({
+      name: "mani:guard",
+      description: "Manage Mani AI Guard safe zone",
+      permissionLevel: CustomCommandPermissionLevel.Any,
+      optionalParameters: [
+        { type: CustomCommandParamType.Enum, name: "mani:guard_action" }
+      ]
+    }, (origin, action) => {
+      const player = origin.sourceEntity;
+      if (player?.typeId !== "minecraft:player") return;
+      system.run(() => {
+        try { handleCommand(player, "!guard " + String(action ?? "help")); }
+        catch (error) { tell(player, "خطای دستور: " + String(error)); }
+      });
     });
+    commandRegistrationStatus = "ثبت شد؛ /mani:guard help";
   });
 } catch (error) {
-  // The startup message remains available to diagnose an unsupported chat API.
+  commandRegistrationStatus = "خطا در ثبت: " + String(error);
 }
 
 // Alternate command route: /scriptevent mani:guard <action>
@@ -154,7 +166,7 @@ try {
       if (players.length === 1) player = players[0];
     }
     if (!player) {
-      world.sendMessage(PREFIX + "رویداد دریافت شد، اما بازیکن مشخص نیست. از دستور چت !guard status استفاده کن.");
+      world.sendMessage(PREFIX + "رویداد دریافت شد، اما بازیکن مشخص نیست. از فرمان /mani:guard status استفاده کن.");
       return;
     }
     const action = String(event.message ?? "help").trim();
