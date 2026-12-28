@@ -51,7 +51,7 @@ function help(player) {
 
 function handleCommand(player, rawMessage) {
   const message = String(rawMessage ?? "").trim();
-  const match = /^[!/]?(?:mani:)?guard(?:\\s+(.*))?$/i.exec(message);
+  const match = /^[!/]?(?:mani:)?guard(?:\s+(.*))?$/i.exec(message);
   if (!match) return;
   const action = (match[1] || "help").trim().toLowerCase().split(/\s+/)[0];
   let zone = loadZone();
