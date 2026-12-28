@@ -2,29 +2,17 @@
   "format_version": 2,
   "header": {
     "name": "Mani AI Guard – SafeZone",
-    "description": "Mani's configurable safe zone: player protection, hostile mob control, and script-event commands.",
+    "description": "Mani's configurable safe zone: player protection, hostile mob control, and reliable commands.",
     "uuid": "f90a2ec5-2c2f-4d6b-9a9d-4c7a6d2c8f11",
-    "version": [
-      1,
-      0,
-      5
-    ],
-    "min_engine_version": [
-      1,
-      21,
-      0
-    ]
+    "version": [1, 0, 6],
+    "min_engine_version": [1, 21, 0]
   },
   "modules": [
     {
       "type": "script",
       "language": "javascript",
       "uuid": "a1b7c9d3-4e5f-4678-9abc-1d2e3f4a5b6c",
-      "version": [
-        1,
-        0,
-        5
-      ],
+      "version": [1, 0, 6],
       "entry": "scripts/main.js"
     }
   ],
@@ -35,8 +23,6 @@
     }
   ],
   "metadata": {
-    "authors": [
-      "Mani"
-    ]
+    "authors": ["Mani"]
   }
 }
