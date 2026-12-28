@@ -1,4 +1,4 @@
-import { world, system, CustomCommandParamType, CustomCommandPermissionLevel } from "@minecraft/server";
+import { world, system, CustomCommandParamType, CommandPermissionLevel } from "@minecraft/server";
 
 const VERSION = "1.0.7";
 const KEY = "ai_guard_safezone_v1";
