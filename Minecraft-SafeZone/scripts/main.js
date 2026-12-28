@@ -134,7 +134,7 @@ try {
     registry.registerCommand({
       name: "mani:guard",
       description: "Manage Mani AI Guard safe zone",
-      permissionLevel: CustomCommandPermissionLevel.Any,
+      permissionLevel: CommandPermissionLevel.Any,
       optionalParameters: [
         { type: CustomCommandParamType.Enum, name: "mani:guard_action" }
       ]
