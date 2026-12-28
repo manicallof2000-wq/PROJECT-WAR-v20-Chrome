@@ -116,7 +116,7 @@ const chatSignal = world.afterEvents.chatSend ?? world.beforeEvents.chatSend;
 if (chatSignal) {
   chatSignal.subscribe((event) => {
     const message = event.message.trim();
-    if (!/^!guard(?:\\s|$)/i.test(message)) return;
+    if (!/^!guard(?:\s|$)/i.test(message)) return;
     if ("cancel" in event) event.cancel = true;
     const player = event.sender;
     system.run(() => {
