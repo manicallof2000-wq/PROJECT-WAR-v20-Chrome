@@ -52,7 +52,7 @@ function buildBounds(zone) {
 }
 
 function handleCommand(player, message) {
-  const args = message.trim().toLowerCase().split(/\\s+/);
+  const args = message.trim().toLowerCase().split(/\s+/);
   const action = args[1] ?? "help";
   let zone = loadZone();
 
@@ -110,14 +110,24 @@ function handleCommand(player, message) {
   tell(player, "دستورها: !guard pos1 | pos2 | on | off | status | clear");
 }
 
-// Before-event callbacks are read-only. Defer world changes and player messages.
-world.beforeEvents.chatSend.subscribe((event) => {
-  const message = event.message.trim();
-  if (!message.toLowerCase().startsWith("!guard")) return;
-  event.cancel = true;
-  const player = event.sender;
-  system.run(() => handleCommand(player, message));
-});
+// Prefer the after-chat event when available. It runs in writable mode;
+// fall back to before-chat on API versions that expose only that signal.
+const chatSignal = world.afterEvents.chatSend ?? world.beforeEvents.chatSend;
+if (chatSignal) {
+  chatSignal.subscribe((event) => {
+    const message = event.message.trim();
+    if (!/^!guard(?:\\s|$)/i.test(message)) return;
+    if ("cancel" in event) event.cancel = true;
+    const player = event.sender;
+    system.run(() => {
+      try {
+        handleCommand(player, message);
+      } catch (error) {
+        tell(player, "خطا در اجرای دستور: " + String(error));
+      }
+    });
+  });
+}
 
 // Cancel all damage to players while they are inside the active safe zone.
 world.beforeEvents.entityHurt.subscribe((event) => {
