@@ -1,6 +1,6 @@
 import { world, system } from "@minecraft/server";
 
-const VERSION = "1.0.20";
+const VERSION = "1.0.21";
 const PREFIX = "§6[BANNA]§r ";
 const ZONE = [
   { x: -51, z: 131 },
@@ -54,17 +54,24 @@ function isStandingOnBedrock(player) {
   }
 }
 
-// Players on bedrock cannot damage other players, and cannot be
-// damaged by other players. PvP remains normal on every other block.
+// A player standing on bedrock is protected from ALL damage sources,
+// including mobs, projectiles, and other players. Also prevent a player
+// standing on bedrock from damaging another player. Away from bedrock,
+// player-vs-player damage remains normal.
 world.beforeEvents.entityHurt.subscribe((event) => {
   try {
     const victim = event.hurtEntity;
     const attacker = event.damageSource?.damagingEntity;
 
-    if (victim.typeId !== "minecraft:player" ||
-        attacker?.typeId !== "minecraft:player") return;
+    if (victim.typeId === "minecraft:player" &&
+        isStandingOnBedrock(victim)) {
+      event.cancel = true;
+      return;
+    }
 
-    if (isStandingOnBedrock(victim) || isStandingOnBedrock(attacker)) {
+    if (victim.typeId === "minecraft:player" &&
+        attacker?.typeId === "minecraft:player" &&
+        isStandingOnBedrock(attacker)) {
       event.cancel = true;
     }
   } catch {
