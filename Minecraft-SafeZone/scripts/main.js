@@ -1,7 +1,7 @@
 import { world, system } from "@minecraft/server";
 
-const VERSION = "1.0.19";
-const PREFIX = "§6[bnaa]§r ";
+const VERSION = "1.0.20";
+const PREFIX = "§6[BANNA]§r ";
 const ZONE = [
   { x: -51, z: 131 },
   { x: 74, z: 131 },
@@ -11,7 +11,6 @@ const ZONE = [
 const DIMENSION_ID = "minecraft:overworld";
 const EDGE_EPSILON = 0.000001;
 
-// Treat points on the border as protected too.
 function isInside(location) {
   const x = location.x;
   const z = location.z;
@@ -38,8 +37,43 @@ function isInside(location) {
   return inside;
 }
 
-// Players and wolves (including tamed dogs) are exempt.
-// Every other living entity inside the zone is removed.
+// A player counts as standing on bedrock when the block directly
+// beneath their feet is bedrock.
+function isStandingOnBedrock(player) {
+  try {
+    const p = player.location;
+    const blockY = Math.floor(p.y - 0.05);
+    const block = player.dimension.getBlock({
+      x: Math.floor(p.x),
+      y: blockY,
+      z: Math.floor(p.z)
+    });
+    return block?.typeId === "minecraft:bedrock";
+  } catch {
+    return false;
+  }
+}
+
+// Players on bedrock cannot damage other players, and cannot be
+// damaged by other players. PvP remains normal on every other block.
+world.beforeEvents.entityHurt.subscribe((event) => {
+  try {
+    const victim = event.hurtEntity;
+    const attacker = event.damageSource?.damagingEntity;
+
+    if (victim.typeId !== "minecraft:player" ||
+        attacker?.typeId !== "minecraft:player") return;
+
+    if (isStandingOnBedrock(victim) || isStandingOnBedrock(attacker)) {
+      event.cancel = true;
+    }
+  } catch {
+    // Ignore entities that become invalid during the event.
+  }
+});
+
+// Players and wolves (including tamed dogs) are exempt from removal.
+// Every other living entity inside the saved area is removed.
 function removeIfNotExempt(entity) {
   try {
     if (!entity || entity.typeId === "minecraft:player" ||
@@ -57,32 +91,16 @@ world.afterEvents.playerSpawn.subscribe((event) => {
   if (!event.initialSpawn) return;
   system.run(() => {
     try {
-      event.player.sendMessage(PREFIX + "محافظت خودکار فعال است. نسخه " + VERSION);
-      event.player.sendMessage(PREFIX + "پلیرها و سگ‌ها مستثنا هستند؛ ساخت‌وساز آزاد است.");
+      event.player.sendMessage(PREFIX + "محافظت بدراک فعال است. نسخه " + VERSION);
+      event.player.sendMessage(PREFIX + "روی بدراک PvP خاموش است؛ روی بقیه بلاک‌ها عادی است.");
     } catch {}
   });
 });
 
-// Players and wolves are protected from damage while inside the zone.
-world.beforeEvents.entityHurt.subscribe((event) => {
-  try {
-    const victim = event.hurtEntity;
-    if (victim.dimension.id !== DIMENSION_ID) return;
-    if (victim.typeId !== "minecraft:player" &&
-        victim.typeId !== "minecraft:wolf") return;
-    if (isInside(victim.location)) event.cancel = true;
-  } catch {
-    // Ignore entities that become invalid during the event.
-  }
-});
-
-// Remove entities as soon as they spawn inside the protected area.
 world.afterEvents.entitySpawn.subscribe((event) => {
   removeIfNotExempt(event.entity);
 });
 
-// Also catch entities that walk or are brought into the zone.
-// Scan every two ticks to reduce overhead while keeping detection responsive.
 system.runInterval(() => {
   try {
     const dimension = world.getDimension(DIMENSION_ID);
