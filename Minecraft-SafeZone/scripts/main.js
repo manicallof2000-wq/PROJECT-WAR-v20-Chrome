@@ -1,7 +1,7 @@
 import { world, system } from "@minecraft/server";
 
-const VERSION = "1.0.18";
-const PREFIX = "§6[King]§r ";
+const VERSION = "1.0.19";
+const PREFIX = "§6[bnaa]§r ";
 const ZONE = [
   { x: -51, z: 131 },
   { x: 74, z: 131 },
