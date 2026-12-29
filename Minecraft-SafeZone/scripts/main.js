@@ -62,10 +62,13 @@ function ensureDefaultZone() {
 }
 
 function isInside(location, zone) {
-  return !!zone?.min && !!zone?.max &&
-    location.x >= zone.min.x && location.x <= zone.max.x &&
-    location.y >= zone.min.y && location.y <= zone.max.y &&
-    location.z >= zone.min.z && location.z <= zone.max.z;
+  if (!zone?.min || !zone?.max) return false;
+  const x = Math.floor(location.x);
+  const y = Math.floor(location.y);
+  const z = Math.floor(location.z);
+  return x >= zone.min.x && x <= zone.max.x &&
+    y >= zone.min.y && y <= zone.max.y &&
+    z >= zone.min.z && z <= zone.max.z;
 }
 
 function help(player) {
@@ -74,7 +77,7 @@ function help(player) {
 
 function handleCommand(player, rawMessage) {
   const message = String(rawMessage ?? "").trim();
-  const match = /^[!/]?(?:mani:)?guard(?:\s+(.*))?$/i.exec(message);
+  const match = /^[!/]?(?:king:)?guard(?:\s+(.*))?$/i.exec(message);
   if (!match) return;
   const action = (match[1] || "help").trim().toLowerCase().split(/\s+/)[0];
   let zone = loadZone();
@@ -114,7 +117,7 @@ function handleCommand(player, rawMessage) {
 
   if (action === "on" || action === "off") {
     if (!zone?.p1 || !zone?.p2) {
-      tell(player, "اول دو گوشه را با /king:guard pos1 و /mani:guard pos2 مشخص کن.");
+      tell(player, "اول دو گوشه را با /king:guard pos1 و /king:guard pos2 مشخص کن.");
       return;
     }
     if (zone.dimensionId !== player.dimension.id) {
@@ -142,7 +145,10 @@ let commandRegistrationStatus = "در انتظار ثبت فرمان";
 // Startup confirmation reports both script loading and custom-command registration.
 try {
   world.afterEvents.playerSpawn.subscribe((event) => {
-    system.run(() => tell(event.player, "نسخه " + VERSION + " بارگذاری شد. وضعیت فرمان: " + commandRegistrationStatus));
+    system.run(() => {
+      ensureDefaultZone();
+      tell(event.player, "King نسخه " + VERSION + " بارگذاری شد. وضعیت فرمان: " + commandRegistrationStatus);
+    });
   });
 } catch {}
 
@@ -179,7 +185,7 @@ try {
   commandRegistrationStatus = "خطا در آماده‌سازی: " + String(error);
 }
 
-// Alternate command route: /scriptevent mani:guard <action>
+// Alternate command route: /scriptevent king:guard <action>
 try {
   system.afterEvents.scriptEventReceive.subscribe((event) => {
     if (event.id !== "king:guard") return;
