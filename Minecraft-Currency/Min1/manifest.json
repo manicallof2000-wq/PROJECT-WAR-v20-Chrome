@@ -7,7 +7,7 @@
     "version": [
       1,
       0,
-      7
+      8
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         0,
-        7
+        8
       ]
     },
     {
@@ -32,7 +32,7 @@
       "version": [
         1,
         0,
-        7
+        8
       ],
       "entry": "scripts/main.js"
     }
@@ -45,6 +45,14 @@
     {
       "module_name": "@minecraft/server-ui",
       "version": "2.0.0"
+    },
+    {
+      "uuid": "4b61fcb1-2e6c-4c1b-8c31-5e1b4e7a9912",
+      "version": [
+        1,
+        0,
+        8
+      ]
     }
   ]
 }
