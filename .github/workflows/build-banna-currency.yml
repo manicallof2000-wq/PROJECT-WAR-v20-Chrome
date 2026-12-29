@@ -43,12 +43,12 @@ jobs:
               im.save(out / (name + ".png"))
           PY
       - name: Package PP behavior pack
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../PP_BANNA_1.0.9.mcpack .
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../BI_BANNA_1.0.10.mcpack .
       - name: Package HH resource pack
-        run: cd Minecraft-Currency/Nin2 && zip -qr ../../HH_BANNA_1.0.9.mcpack .
+        run: cd Minecraft-Currency/Nin2 && zip -qr ../../KO_BANNA_1.0.10.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: BANNA-PP-HH-1.0.9
+          name: BANNA-PP-HH-1.0.10
           path: |
-            PP_BANNA_1.0.9.mcpack
-            HH_BANNA_1.0.9.mcpack
+            BI_BANNA_1.0.10.mcpack
+            KO_BANNA_1.0.10.mcpack
