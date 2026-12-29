@@ -34,7 +34,7 @@ function addItems(player,typeId,amount){
   return amount-left;
 }
 async function showBank(player){
- const form=new ActionFormData().title("§l§bBANNA BANK").body("§fموجودی حساب و مدیریت سکه‌ها");
+ const form=new ActionFormData().title("§l§bBANNA ATM").body("§fبه خودپرداز بانّا خوش آمدید\nموجودی حساب و مدیریت سکه‌ها");
  form.button("§aواریز همهٔ سکه‌ها");
  form.button("§eبرداشت سکه");
  form.button("§bنمایش موجودی");
@@ -45,7 +45,7 @@ async function showBank(player){
    for(const [id] of coins){const n=countItem(inv,id);if(n){removeItems(inv,id,n);player.setDynamicProperty(key(id),(Number(player.getDynamicProperty(key(id)))||0)+n);deposited+=n;}}
    player.sendMessage("§a[BANNA] تعداد "+deposited+" سکه واریز شد.");
  } else if(res.selection===1){
-   const f=new ModalFormData().title("برداشت").dropdown("نوع سکه",coins.map(c=>c[1]),0).textField("تعداد","مثلاً 10","1");
+   const f=new ModalFormData().title("برداشت از خودپرداز").dropdown("نوع سکه",coins.map(c=>c[1]),0).textField("تعداد","مثلاً 10","1");
    const a=await f.show(player);if(a.canceled)return;
    const [idx,raw]=a.formValues;const c=coins[idx];const n=Math.floor(Number(raw));
    if(!Number.isFinite(n)||n<1||n>100000){player.sendMessage("§cتعداد نامعتبر است.");return;}
@@ -55,33 +55,34 @@ async function showBank(player){
    player.sendMessage("§a[BANNA] "+added+" سکه برداشت شد.");
  } else {
    const lines=coins.map(c=>c[1]+": "+(Number(player.getDynamicProperty(key(c[0])))||0)).join("\n");
-   player.sendMessage("§b[BANNA BANK]\n"+lines);
+   player.sendMessage("§b[BANNA ATM]\n"+lines);
  }
 }
 world.afterEvents.playerInteractWithBlock.subscribe(ev=>{
  if(ev.block.typeId!=="banna:bank")return;
- showBank(ev.player).catch(()=>ev.player.sendMessage("§cخطا در باز کردن بانک."));
+ showBank(ev.player).catch(()=>ev.player.sendMessage("§cخطا در باز کردن خودپرداز."));
 });
 
-
-// BANNA bank is a two-block-tall structure: placing the base adds its upper half.
+// Place the upper half when the lower ATM block is placed.
 world.afterEvents.playerPlaceBlock.subscribe((ev) => {
   try {
     if (ev.block.typeId !== "banna:bank") return;
     const upper = ev.block.above();
-    if (upper && upper.isAir) upper.setType("banna:bank");
+    if (upper && upper.isAir) upper.setType("banna:bank_top");
   } catch {}
 });
 
-// Breaking either half removes the matching other half.
+// Breaking either half removes the other half.
 world.afterEvents.playerBreakBlock.subscribe((ev) => {
   try {
-    if (ev.brokenBlockPermutation.type.id !== "banna:bank") return;
-    const dim = ev.dimension;
+    const id = ev.brokenBlockPermutation.type.id;
+    if (id !== "banna:bank" && id !== "banna:bank_top") return;
     const p = ev.block.location;
-    const below = dim.getBlock({ x:p.x, y:p.y-1, z:p.z });
-    const above = dim.getBlock({ x:p.x, y:p.y+1, z:p.z });
-    if (below?.typeId === "banna:bank") below.setType("minecraft:air");
-    else if (above?.typeId === "banna:bank") above.setType("minecraft:air");
+    const other = id === "banna:bank"
+      ? ev.dimension.getBlock({ x:p.x, y:p.y+1, z:p.z })
+      : ev.dimension.getBlock({ x:p.x, y:p.y-1, z:p.z });
+    if (other?.typeId === (id === "banna:bank" ? "banna:bank_top" : "banna:bank")) {
+      other.setType("minecraft:air");
+    }
   } catch {}
 });
