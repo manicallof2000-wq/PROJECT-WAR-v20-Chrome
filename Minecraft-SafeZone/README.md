@@ -3,10 +3,11 @@
 A script-based Behavior Pack for Minecraft Bedrock 26.33.
 
 ## Automatic behavior
-- The saved four-point horizontal polygon is monitored automatically; there is no on/off command.
-- Hostile entities in the `monster` family inside the polygon are detected and repeatedly offered several candidate positions outside it.
+- The saved four-point horizontal polygon is monitored automatically every tick; there is no on/off command.
+- Every living entity inside the polygon is removed, including hostile mobs and harmless animals.
+- Players and wolves (including tamed dogs) are exempt and are never removed by the zone.
 - Damage to players inside the polygon is cancelled.
-- Block placement, block breaking, and ordinary item use are not blocked by this pack, so building remains possible.
+- Block placement, block breaking, and ordinary item use remain enabled.
 - The polygon is checked in the Overworld and applies at every height.
 
 ## Saved horizontal vertices
@@ -22,4 +23,4 @@ These are X/Z coordinates; Y is not used to define the horizontal polygon.
 - Minimum engine version declared: 1.26.33
 
 ## Testing status
-GitHub Actions confirms only that the .mcpack archive was packaged. It does not run Minecraft or prove in-game mob movement. Test the pack in Minecraft Bedrock 26.33 and report the in-game diagnostic message if a mob remains inside. Teleport attempts can fail when candidate positions are blocked or their chunks are not loaded.
+The package build validates the archive and script syntax only. It does not run Minecraft; in-game behavior still needs testing in Bedrock 26.33.
