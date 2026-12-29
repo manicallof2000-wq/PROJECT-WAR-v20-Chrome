@@ -1,4 +1,4 @@
-import { world, ItemStack } from "@minecraft/server";
+import { world, ItemStack, system } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 
 const coins = [
@@ -79,11 +79,23 @@ world.afterEvents.playerInteractWithBlock.subscribe(ev=>{
 
 // Place the upper half when the lower ATM block is placed.
 world.afterEvents.playerPlaceBlock.subscribe((ev) => {
-  try {
-    if (ev.block.typeId !== "banna:bank") return;
-    const upper = ev.block.above();
-    if (upper && upper.isAir) upper.setType("banna:bank_top");
-  } catch {}
+  if (ev.block.typeId !== "banna:bank") return;
+  const dim = ev.dimension;
+  const p = ev.block.location;
+  const player = ev.player;
+  system.run(() => {
+    try {
+      const lower = dim.getBlock(p);
+      if (lower?.typeId !== "banna:bank") return;
+      const upper = dim.getBlock({ x:p.x, y:p.y+1, z:p.z });
+      if (upper?.isAir) {
+        upper.setType("banna:bank_top");
+      } else {
+        lower.setType("minecraft:air");
+        player?.sendMessage("§cبرای نصب خودپرداز، فضای بالای آن باید خالی باشد.");
+      }
+    } catch {}
+  });
 });
 
 // Breaking either half removes the other half.
