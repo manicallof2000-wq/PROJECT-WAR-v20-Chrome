@@ -1,26 +1,25 @@
-# Mani AI Guard – SafeZone (Minecraft Bedrock)
+# King SafeZone — Minecraft Bedrock
 
-A script-based Behavior Pack for Minecraft Bedrock.
+A script-based Behavior Pack for Minecraft Bedrock 26.33.
 
-## Commands
-- `/mani:guard help` — show commands.
-- `/mani:guard pos1` — save the first corner at the player's current block.
-- `/mani:guard pos2` — save the opposite corner.
-- `/mani:guard on` — enable protection after both corners are set.
-- `/mani:guard off` — disable protection.
-- `/mani:guard status` — show saved bounds and state.
-- `/mani:guard clear` — clear the saved zone.
-- Main route: `/mani:guard status` (custom Script API command).
-- Alternative route: `/scriptevent mani:guard status` (requires cheats).
+## Automatic behavior
+- The saved four-point horizontal polygon is monitored automatically; there is no on/off command.
+- Hostile entities in the `monster` family inside the polygon are detected and repeatedly offered several candidate positions outside it.
+- Damage to players inside the polygon is cancelled.
+- Block placement, block breaking, and ordinary item use are not blocked by this pack, so building remains possible.
+- The polygon is checked in the Overworld and applies at every height.
 
-## Behavior
-- The zone is a 3D cuboid and is saved as a world dynamic property.
-- All damage to players inside the active zone is cancelled.
-- Entities in the monster family found inside the zone are moved to the nearest outside edge. Teleports are skipped if the destination is blocked.
-- The zone applies only in the dimension where it was created.
+## Saved horizontal vertices
+- (-51, 131)
+- (74, 131)
+- (74, 154)
+- (51, 154)
 
-## Compatibility and testing
-- The manifest uses the stable `@minecraft/server` 2.1.0 API needed for custom commands.
-- Commands are registered during `system.beforeEvents.startup`; this avoids depending on the pre-release `world.beforeEvents.chatSend` event.
-- Use `/mani:guard help` in chat to see the available actions.
-- GitHub Actions packaging success only confirms archive creation. The pack still requires in-game testing on Minecraft Bedrock 26.33; damage cancellation and mob movement must be verified there.
+These are X/Z coordinates; Y is not used to define the horizontal polygon.
+
+## Compatibility
+- Manifest dependency: `@minecraft/server` 2.8.0
+- Minimum engine version declared: 1.26.33
+
+## Testing status
+GitHub Actions confirms only that the .mcpack archive was packaged. It does not run Minecraft or prove in-game mob movement. Test the pack in Minecraft Bedrock 26.33 and report the in-game diagnostic message if a mob remains inside. Teleport attempts can fail when candidate positions are blocked or their chunks are not loaded.
