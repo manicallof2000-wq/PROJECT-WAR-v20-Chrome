@@ -1,6 +1,6 @@
 import { world, system } from "@minecraft/server";
 
-const VERSION = "1.0.16";
+const VERSION = "1.0.17";
 const PREFIX = "§6[King]§r ";
 const ZONE = [
   { x: -51, z: 131 },
@@ -9,8 +9,6 @@ const ZONE = [
   { x: 51, z: 154 }
 ];
 const DIMENSION_ID = "minecraft:overworld";
-const CENTER = { x: 31.1419, z: 139.8581 };
-let lastDiagnostic = "";
 
 function isInside(location) {
   const x = location.x;
@@ -26,10 +24,20 @@ function isInside(location) {
   return inside;
 }
 
-function reportOnce(message) {
-  if (message === lastDiagnostic) return;
-  lastDiagnostic = message;
-  try { world.sendMessage(PREFIX + message); } catch {}
+// Players and wolves (including tamed dogs) are always exempt.
+// Other living entities, including hostile mobs and harmless animals,
+// are removed when they enter the protected polygon.
+function removeIfNotExempt(entity) {
+  try {
+    if (!entity || entity.typeId === "minecraft:player" ||
+        entity.typeId === "minecraft:wolf") return;
+    if (entity.dimension.id !== DIMENSION_ID) return;
+    if (!isInside(entity.location)) return;
+    if (!entity.getComponent("minecraft:health")) return;
+    entity.kill();
+  } catch {
+    // Entities can become invalid between detection and removal.
+  }
 }
 
 world.afterEvents.playerSpawn.subscribe((event) => {
@@ -37,13 +45,12 @@ world.afterEvents.playerSpawn.subscribe((event) => {
   system.run(() => {
     try {
       event.player.sendMessage(PREFIX + "محافظت خودکار فعال است. نسخه " + VERSION);
-      event.player.sendMessage(PREFIX + "ساخت‌وساز و گذاشتن بلوک در محدوده آزاد است.");
+      event.player.sendMessage(PREFIX + "پلیرها و سگ‌ها مستثنا هستند؛ ساخت‌وساز آزاد است.");
     } catch {}
   });
 });
 
-// Only player damage is cancelled. Block placement, block breaking,
-// and normal item use are intentionally left enabled.
+// Protect players from damage while they are inside the zone.
 world.beforeEvents.entityHurt.subscribe((event) => {
   const victim = event.hurtEntity;
   if (victim.typeId !== "minecraft:player") return;
@@ -51,84 +58,20 @@ world.beforeEvents.entityHurt.subscribe((event) => {
   if (isInside(victim.location)) event.cancel = true;
 });
 
-function makeExitCandidates(position) {
-  const dx = position.x - CENTER.x;
-  const dz = position.z - CENTER.z;
-  const base = Math.atan2(dz, dx);
-  const offsets = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9, Math.PI];
-  const distances = [4, 8, 12, 16, 24, 32, 48, 64];
-  const candidates = [];
+// Catch entities that spawn directly inside the protected zone.
+world.afterEvents.entitySpawn.subscribe((event) => {
+  removeIfNotExempt(event.entity);
+});
 
-  for (const distance of distances) {
-    for (const offset of offsets) {
-      const angle = base + offset;
-      const candidate = {
-        x: position.x + Math.cos(angle) * distance,
-        y: position.y,
-        z: position.z + Math.sin(angle) * distance
-      };
-      if (!isInside(candidate)) candidates.push(candidate);
-    }
-  }
-  candidates.sort((a, b) =>
-    Math.hypot(a.x - position.x, a.z - position.z) -
-    Math.hypot(b.x - position.x, b.z - position.z)
-  );
-  return candidates;
-}
-
+// Also catch entities that walk or are brought into the zone.
+// One-tick interval keeps detection responsive.
 system.runInterval(() => {
-  let dimension;
   try {
-    dimension = world.getDimension(DIMENSION_ID);
-  } catch (error) {
-    reportOnce("خطا در دسترسی به دنیای اصلی: " + String(error));
-    return;
-  }
-
-  let monsters;
-  try {
-    monsters = dimension.getEntities({ families: ["monster"] });
-  } catch (error) {
-    reportOnce("خطا در شناسایی ماب‌ها: " + String(error));
-    return;
-  }
-
-  let insideCount = 0;
-  let movedCount = 0;
-  let failedCount = 0;
-
-  for (const entity of monsters) {
-    try {
-      const position = entity.location;
-      if (!isInside(position)) continue;
-      insideCount++;
-
-      let moved = false;
-      for (const destination of makeExitCandidates(position)) {
-        try {
-          if (entity.tryTeleport(destination, { dimension, checkForBlocks: true })) {
-            moved = true;
-            movedCount++;
-            break;
-          }
-        } catch {
-          // Try the next candidate if this destination is unavailable.
-        }
-      }
-      if (!moved) failedCount++;
-    } catch {
-      failedCount++;
+    const dimension = world.getDimension(DIMENSION_ID);
+    for (const entity of dimension.getEntities()) {
+      removeIfNotExempt(entity);
     }
+  } catch {
+    // Retry on the next tick if the dimension is temporarily unavailable.
   }
-
-  if (insideCount > 0 && failedCount > 0) {
-    reportOnce("گزارش ماب‌ها: داخل محدوده " + insideCount +
-      "، منتقل‌شده " + movedCount + "، ناموفق " + failedCount +
-      ". مقصدها ممکن است مسدود یا چانک مقصد بارگذاری‌نشده باشد.");
-  } else if (insideCount > 0 && movedCount > 0) {
-    reportOnce("گزارش ماب‌ها: " + movedCount + " ماب از محدوده خارج شد.");
-  } else if (insideCount === 0) {
-    lastDiagnostic = "";
-  }
-}, 20);
+}, 1);
