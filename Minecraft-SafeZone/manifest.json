@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Mani",
-    "description": "Mani SafeZone — player protection and hostile mob control.",
+    "name": "King",
+    "description": "King SafeZone — automatic protection in the saved four-point area.",
     "uuid": "f90a2ec5-2c2f-4d6b-9a9d-4c7a6d2c8f11",
     "version": [
       1,
       0,
-      10
+      11
     ],
     "min_engine_version": [
       1,
@@ -23,7 +23,7 @@
       "version": [
         1,
         0,
-        10
+        11
       ],
       "entry": "scripts/main.js"
     }
