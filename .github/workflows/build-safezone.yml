@@ -16,9 +16,9 @@ jobs:
       - name: Package mcpack
         run: |
           cd Minecraft-SafeZone
-          zip -r ../King_1.0.13.mcpack manifest.json scripts
+          zip -r ../King_1.0.14.mcpack manifest.json scripts
       - name: Upload mcpack
         uses: actions/upload-artifact@v4
         with:
-          name: King_1.0.13
-          path: King_1.0.13.mcpack
+          name: King_1.0.14
+          path: King_1.0.14.mcpack
