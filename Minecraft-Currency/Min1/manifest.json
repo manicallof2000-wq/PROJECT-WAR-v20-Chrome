@@ -7,7 +7,7 @@
     "version": [
       1,
       0,
-      1
+      2
     ],
     "min_engine_version": [
       1,
@@ -20,20 +20,20 @@
       "type": "data",
       "uuid": "7b4e3a9c-9c2a-4db4-b0f2-4e8d2a11c601",
       "version": [
-        1,
-        0,
-        1
-      ]
+      1,
+      0,
+      2
+    ]
     },
     {
       "type": "script",
       "language": "javascript",
       "uuid": "3c7b9d1e-6a4f-4d2a-8b5c-1e9f0a2b3c41",
       "version": [
-        1,
-        0,
-        1
-      ],
+      1,
+      0,
+      2
+    ],
       "entry": "scripts/main.js"
     }
   ],
