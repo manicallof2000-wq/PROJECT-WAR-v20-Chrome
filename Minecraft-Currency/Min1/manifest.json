@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "PP",
-    "description": "BANNA currency and two-block ATM behavior pack",
+    "name": "BI",
+    "description": "BI currency and two-block ATM behavior pack",
     "uuid": "8f35c25d-11e7-4a43-92d4-8e5c4c6a2a11",
     "version": [
       1,
       0,
-      8
+      9
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         0,
-        8
+        9
       ]
     },
     {
@@ -32,7 +32,7 @@
       "version": [
         1,
         0,
-        8
+        9
       ],
       "entry": "scripts/main.js"
     }
