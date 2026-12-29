@@ -1,4 +1,4 @@
-name: Build Minecraft SafeZone
+name: Build Minecraft King SafeZone
 on:
   workflow_dispatch:
   push:
@@ -16,9 +16,9 @@ jobs:
       - name: Package mcpack
         run: |
           cd Minecraft-SafeZone
-          zip -r ../Mani_1.0.10.mcpack manifest.json scripts
+          zip -r ../King_1.0.11.mcpack manifest.json scripts
       - name: Upload mcpack
         uses: actions/upload-artifact@v4
         with:
-          name: Mani_1.0.10
-          path: Mani_1.0.10.mcpack
+          name: King_1.0.11
+          path: King_1.0.11.mcpack
