@@ -1,6 +1,6 @@
 import { world, system } from "@minecraft/server";
 
-const VERSION = "1.0.12";
+const VERSION = "1.0.13";
 const PREFIX = "§6[King]§r ";
 const ZONE = [
   { x: -51, z: 131 },
@@ -78,12 +78,24 @@ system.runInterval(() => {
         { x: -53, y: p.y, z: p.z },
         { x: 76, y: p.y, z: p.z },
         { x: p.x, y: p.y, z: 129 },
-        { x: p.x, y: p.y, z: 156 }
+        { x: p.x, y: p.y, z: 156 },
+        { x: -53, y: p.y, z: 129 },
+        { x: -53, y: p.y, z: 156 },
+        { x: 76, y: p.y, z: 129 },
+        { x: 76, y: p.y, z: 156 }
       ];
       candidates.sort((a, b) =>
         Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)
       );
-      entity.teleport(candidates[0], { dimension, checkForBlocks: true });
+
+      // Try every outside position. A blocked nearest point must not stop
+      // the mob from being moved to another available exit.
+      for (const destination of candidates) {
+        try {
+          entity.teleport(destination, { dimension, checkForBlocks: true });
+          break;
+        } catch {}
+      }
     } catch {}
   }
 }, 20);
