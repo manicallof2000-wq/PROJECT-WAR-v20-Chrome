@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "HH",
-    "description": "BANNA coins and two-block ATM visuals",
+    "name": "KO",
+    "description": "KO coins and two-block ATM visuals",
     "uuid": "4b61fcb1-2e6c-4c1b-8c31-5e1b4e7a9912",
     "version": [
       1,
       0,
-      8
+      9
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         0,
-        8
+        9
       ]
     }
   ]
