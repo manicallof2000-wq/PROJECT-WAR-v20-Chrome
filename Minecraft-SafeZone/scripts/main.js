@@ -1,6 +1,6 @@
 import { world, system } from "@minecraft/server";
 
-const VERSION = "1.0.14";
+const VERSION = "1.0.15";
 const PREFIX = "§6[King]§r ";
 const ZONE = [
   { x: -51, z: 131 },
@@ -92,7 +92,7 @@ system.runInterval(() => {
       // the mob from being moved to another available exit.
       for (const destination of candidates) {
         try {
-          const moved = entity.teleport(destination, { dimension, checkForBlocks: true });
+          const moved = entity.tryTeleport(destination, { dimension, checkForBlocks: true });
           if (moved === true) break;
         } catch {}
       }
