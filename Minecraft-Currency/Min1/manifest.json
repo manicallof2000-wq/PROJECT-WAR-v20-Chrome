@@ -4,20 +4,20 @@
     "name": "PP",
     "description": "BANNA currency and two-block ATM behavior pack",
     "uuid": "8f35c25d-11e7-4a43-92d4-8e5c4c6a2a11",
-    "version": [1, 0, 4],
+    "version": [1, 0, 5],
     "min_engine_version": [1, 21, 90]
   },
   "modules": [
     {
       "type": "data",
       "uuid": "7b4e3a9c-9c2a-4db4-b0f2-4e8d2a11c601",
-      "version": [1, 0, 4]
+      "version": [1, 0, 5]
     },
     {
       "type": "script",
       "language": "javascript",
       "uuid": "3c7b9d1e-6a4f-4d2a-8b5c-1e9f0a2b3c41",
-      "version": [1, 0, 4],
+      "version": [1, 0, 5],
       "entry": "scripts/main.js"
     }
   ],
