@@ -29,8 +29,13 @@ function removeItems(container,typeId,amount){
 function addItems(player,typeId,amount){
   const inv=player.getComponent("minecraft:inventory")?.container;
   if(!inv) return 0;
-  const max=64; let left=amount;
-  while(left>0){const n=Math.min(max,left);const rem=inv.addItem(new ItemStack(typeId,n));if(rem){left-=n-rem.amount;break;}left-=n;}
+  let left=amount;
+  while(left>0){
+    const n=Math.min(64,left);
+    const rem=inv.addItem(new ItemStack(typeId,n));
+    if(rem){left-=n-rem.amount;break;}
+    left-=n;
+  }
   return amount-left;
 }
 async function showBank(player){
@@ -58,8 +63,17 @@ async function showBank(player){
    player.sendMessage("§b[BANNA ATM]\n"+lines);
  }
 }
+
+// Interact with either half of the two-block ATM.
 world.afterEvents.playerInteractWithBlock.subscribe(ev=>{
- if(ev.block.typeId!=="banna:bank")return;
+ const clicked=ev.block;
+ if(clicked.typeId!=="banna:bank" && clicked.typeId!=="banna:bank_top")return;
+ let lower=clicked;
+ if(clicked.typeId==="banna:bank_top"){
+   const p=clicked.location;
+   lower=clicked.dimension.getBlock({x:p.x,y:p.y-1,z:p.z});
+ }
+ if(lower?.typeId!=="banna:bank")return;
  showBank(ev.player).catch(()=>ev.player.sendMessage("§cخطا در باز کردن خودپرداز."));
 });
 
