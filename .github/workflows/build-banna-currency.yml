@@ -1,0 +1,22 @@
+name: Build BANNA currency packs
+on:
+  push:
+    paths:
+      - 'Minecraft-Currency/**'
+      - '.github/workflows/build-banna-currency.yml'
+  workflow_dispatch:
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package Min1
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../Min1_BANNA_1.0.1.mcpack .
+      - name: Package Nin2
+        run: cd Minecraft-Currency/Nin2 && zip -qr ../../Nin2_BANNA_1.0.1.mcpack .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BANNA-Min1-Nin2-1.0.1
+          path: |
+            Min1_BANNA_1.0.1.mcpack
+            Nin2_BANNA_1.0.1.mcpack

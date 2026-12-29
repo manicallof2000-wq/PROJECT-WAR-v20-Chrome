@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:item": {
+    "description": {
+      "identifier": "banna:netherite_coin",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "netherite_coin",
+      "minecraft:display_name": {
+        "value": "Netherite Coin"
+      },
+      "minecraft:max_stack_size": 64
+    }
+  }
+}

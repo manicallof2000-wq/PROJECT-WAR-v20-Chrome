@@ -1,0 +1,24 @@
+{
+  "resource_pack_name": "BANNA Coins",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "netherite_coin": {
+      "textures": "textures/items/netherite_ingot"
+    },
+    "diamond_coin": {
+      "textures": "textures/items/diamond"
+    },
+    "emerald_coin": {
+      "textures": "textures/items/emerald"
+    },
+    "gold_coin": {
+      "textures": "textures/items/gold_ingot"
+    },
+    "iron_coin": {
+      "textures": "textures/items/iron_ingot"
+    },
+    "silver_coin": {
+      "textures": "textures/items/iron_nugget"
+    }
+  }
+}
