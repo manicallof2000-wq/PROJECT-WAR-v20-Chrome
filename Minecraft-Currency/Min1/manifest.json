@@ -1,39 +1,23 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Min1",
+    "name": "PP",
     "description": "BANNA currency and bank behavior pack",
     "uuid": "8f35c25d-11e7-4a43-92d4-8e5c4c6a2a11",
-    "version": [
-      1,
-      0,
-      2
-    ],
-    "min_engine_version": [
-      1,
-      21,
-      0
-    ]
+    "version": [1, 0, 3],
+    "min_engine_version": [1, 21, 0]
   },
   "modules": [
     {
       "type": "data",
       "uuid": "7b4e3a9c-9c2a-4db4-b0f2-4e8d2a11c601",
-      "version": [
-      1,
-      0,
-      2
-    ]
+      "version": [1, 0, 3]
     },
     {
       "type": "script",
       "language": "javascript",
       "uuid": "3c7b9d1e-6a4f-4d2a-8b5c-1e9f0a2b3c41",
-      "version": [
-      1,
-      0,
-      2
-    ],
+      "version": [1, 0, 3],
       "entry": "scripts/main.js"
     }
   ],
