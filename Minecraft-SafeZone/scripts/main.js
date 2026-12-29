@@ -1,8 +1,8 @@
 import { world, system, CustomCommandParamType, CommandPermissionLevel, CustomCommandStatus } from "@minecraft/server";
 
-const VERSION = "1.0.10";
-const KEY = "ai_guard_safezone_v1";
-const PREFIX = "§b[Mani]§r ";
+const VERSION = "1.0.11";
+const KEY = "king_safezone_v1";
+const PREFIX = "§6[King]§r ";
 const DIMENSIONS = new Set(["minecraft:overworld", "minecraft:nether", "minecraft:the_end"]);
 
 function tell(player, message) {
@@ -24,18 +24,41 @@ function saveZone(zone) {
 }
 
 function buildBounds(zone) {
-  if (!zone?.p1 || !zone?.p2) return false;
+  const points = Array.isArray(zone?.points) && zone.points.length >= 4
+    ? zone.points
+    : (zone?.p1 && zone?.p2 ? [zone.p1, zone.p2] : null);
+  if (!points) return false;
   zone.min = {
-    x: Math.min(zone.p1.x, zone.p2.x),
-    y: Math.min(zone.p1.y, zone.p2.y),
-    z: Math.min(zone.p1.z, zone.p2.z)
+    x: Math.min(...points.map(p => p.x)),
+    y: Math.min(...points.map(p => p.y)),
+    z: Math.min(...points.map(p => p.z))
   };
   zone.max = {
-    x: Math.max(zone.p1.x, zone.p2.x),
-    y: Math.max(zone.p1.y, zone.p2.y),
-    z: Math.max(zone.p1.z, zone.p2.z)
+    x: Math.max(...points.map(p => p.x)),
+    y: Math.max(...points.map(p => p.y)),
+    z: Math.max(...points.map(p => p.z))
   };
   return true;
+}
+
+function ensureDefaultZone() {
+  let zone = loadZone();
+  if (zone) return zone;
+  zone = {
+    enabled: true,
+    dimensionId: "minecraft:overworld",
+    points: [
+      { x: -51, y: 71, z: 131 },
+      { x: 74, y: 71, z: 131 },
+      { x: 74, y: 71, z: 154 },
+      { x: 51, y: 71, z: 154 }
+    ],
+    p1: null,
+    p2: null
+  };
+  buildBounds(zone);
+  saveZone(zone);
+  return zone;
 }
 
 function isInside(location, zone) {
@@ -46,7 +69,7 @@ function isInside(location, zone) {
 }
 
 function help(player) {
-  tell(player, "دستورها: /mani:guard help | pos1 | pos2 | on | off | status | clear");
+  tell(player, "دستورها: /king:guard help | pos1 | pos2 | on | off | status | clear");
 }
 
 function handleCommand(player, rawMessage) {
@@ -58,7 +81,7 @@ function handleCommand(player, rawMessage) {
 
   if (action === "help") { help(player); return; }
 
-  if (action === "pos1" || action === "pos2") {
+  if (action === "pos1" || action === "pos2") {\n    if (zone?.points) zone.points = null;
     const point = {
       x: Math.floor(player.location.x),
       y: Math.floor(player.location.y),
@@ -111,7 +134,7 @@ function handleCommand(player, rawMessage) {
     return;
   }
 
-  tell(player, "دستور ناشناخته است. برای راهنما /mani:guard help را بزن.");
+  tell(player, "دستور ناشناخته است. برای راهنما /king:guard help را بزن.");
 }
 
 let commandRegistrationStatus = "در انتظار ثبت فرمان";
@@ -124,12 +147,12 @@ try {
 } catch {}
 
 // Register a stable Script API custom command.
-// Usage: /mani:guard [help|pos1|pos2|on|off|status|clear]
+// Usage: /king:guard [help|pos1|pos2|on|off|status|clear]
 try {
   system.beforeEvents.startup.subscribe((event) => {
     try {
       event.customCommandRegistry.registerCommand({
-        name: "mani:guard",
+        name: "king:guard",
         description: "Manage Mani safe zone",
         permissionLevel: CommandPermissionLevel.Any,
         cheatsRequired: false,
@@ -147,7 +170,7 @@ try {
         });
         return { status: CustomCommandStatus.Success };
       });
-      commandRegistrationStatus = "ثبت شد؛ /mani:guard help";
+      commandRegistrationStatus = "ثبت شد؛ /king:guard help";
     } catch (error) {
       commandRegistrationStatus = "خطا در ثبت: " + String(error);
     }
@@ -159,7 +182,7 @@ try {
 // Alternate command route: /scriptevent mani:guard <action>
 try {
   system.afterEvents.scriptEventReceive.subscribe((event) => {
-    if (event.id !== "mani:guard") return;
+    if (event.id !== "king:guard") return;
     let player = event.sourceEntity ?? event.initiator;
     if (player?.typeId !== "minecraft:player") player = undefined;
 
@@ -170,7 +193,7 @@ try {
       if (players.length === 1) player = players[0];
     }
     if (!player) {
-      world.sendMessage(PREFIX + "رویداد دریافت شد، اما بازیکن مشخص نیست. از فرمان /mani:guard status استفاده کن.");
+      world.sendMessage(PREFIX + "رویداد دریافت شد، اما بازیکن مشخص نیست. از فرمان /king:guard status استفاده کن.");
       return;
     }
     const action = String(event.message ?? "help").trim();
