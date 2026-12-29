@@ -10,13 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Package Min1
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../Min1_BANNA_1.0.2.mcpack .
-      - name: Package Nin2
-        run: cd Minecraft-Currency/Nin2 && zip -qr ../../Nin2_BANNA_1.0.2.mcpack .
+      - name: Prepare ATM texture
+        run: |
+          mkdir -p Minecraft-Currency/Nin2/textures/blocks
+          base64 -d Minecraft-Currency/Nin2/textures/blocks/atm.png.base64 > Minecraft-Currency/Nin2/textures/blocks/atm.png
+      - name: Package PP behavior pack
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../PP_BANNA_1.0.4.mcpack .
+      - name: Package HH resource pack
+        run: cd Minecraft-Currency/Nin2 && zip -qr ../../HH_BANNA_1.0.4.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: BANNA-Min1-Nin2-1.0.2
+          name: BANNA-PP-HH-1.0.4
           path: |
-            Min1_BANNA_1.0.2.mcpack
-            Nin2_BANNA_1.0.2.mcpack
+            PP_BANNA_1.0.4.mcpack
+            HH_BANNA_1.0.4.mcpack
