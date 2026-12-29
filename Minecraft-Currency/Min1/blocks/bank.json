@@ -1,22 +1,20 @@
 {
-  "format_version": "1.21.0",
+  "format_version": "1.21.90",
   "minecraft:block": {
-    "description": {
-      "identifier": "banna:bank"
-    },
+    "description": { "identifier": "banna:bank" },
     "components": {
-      "minecraft:display_name": "BANNA Bank",
-      "minecraft:destructible_by_mining": {
-        "seconds_to_destroy": 3
-      },
-      "minecraft:collision_box": true,
-      "minecraft:selection_box": true,
+      "minecraft:display_name": "BANNA ATM",
+      "minecraft:geometry": { "identifier": "geometry.banna_atm_bottom" },
       "minecraft:material_instances": {
-        "*": {
-          "texture": "bank",
-          "render_method": "opaque"
-        }
-      }
+        "*": { "texture": "atm", "render_method": "opaque" }
+      },
+      "minecraft:item_visual": {
+        "geometry": "minecraft:geometry.full_block",
+        "material_instances": { "*": { "texture": "atm", "render_method": "opaque" } }
+      },
+      "minecraft:destructible_by_mining": { "seconds_to_destroy": 3 },
+      "minecraft:collision_box": true,
+      "minecraft:selection_box": true
     }
   }
 }
