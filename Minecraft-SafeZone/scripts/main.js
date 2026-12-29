@@ -96,7 +96,7 @@ function handleCommand(player, rawMessage) {
     buildBounds(zone);
     saveZone(zone);
     tell(player, action.toUpperCase() + " ثبت شد: " + point.x + ", " + point.y + ", " + point.z);
-    if (zone.p1 && zone.p2) tell(player, "هر دو گوشه ثبت شدند. برای فعال‌سازی /mani:guard on را بزن.");
+    if (zone.p1 && zone.p2) tell(player, "هر دو گوشه ثبت شدند. برای فعال‌سازی /king:guard on را بزن.");
     else tell(player, "حالا به گوشهٔ مقابل برو و !guard " + (action === "pos1" ? "pos2" : "pos1") + " را بزن.");
     return;
   }
@@ -114,7 +114,7 @@ function handleCommand(player, rawMessage) {
 
   if (action === "on" || action === "off") {
     if (!zone?.p1 || !zone?.p2) {
-      tell(player, "اول دو گوشه را با /mani:guard pos1 و /mani:guard pos2 مشخص کن.");
+      tell(player, "اول دو گوشه را با /king:guard pos1 و /mani:guard pos2 مشخص کن.");
       return;
     }
     if (zone.dimensionId !== player.dimension.id) {
