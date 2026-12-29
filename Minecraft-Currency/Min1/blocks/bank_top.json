@@ -1,0 +1,16 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": { "identifier": "banna:bank_top" },
+    "components": {
+      "minecraft:display_name": "BANNA ATM (Top)",
+      "minecraft:geometry": { "identifier": "geometry.banna_atm_top" },
+      "minecraft:material_instances": {
+        "*": { "texture": "atm", "render_method": "opaque" }
+      },
+      "minecraft:destructible_by_mining": { "seconds_to_destroy": 3 },
+      "minecraft:collision_box": true,
+      "minecraft:selection_box": true
+    }
+  }
+}
