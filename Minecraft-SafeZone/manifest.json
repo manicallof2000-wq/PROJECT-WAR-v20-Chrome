@@ -4,7 +4,7 @@
     "name": "King",
     "description": "King SafeZone — permanent automatic protection in the saved four-point area.",
     "uuid": "f90a2ec5-2c2f-4d6b-9a9d-4c7a6d2c8f11",
-    "version": [1, 0, 16],
+    "version": [1, 0, 17],
     "min_engine_version": [1, 26, 33]
   },
   "modules": [
@@ -12,7 +12,7 @@
       "type": "script",
       "language": "javascript",
       "uuid": "a1b7c9d3-4e5f-4678-9abc-1d2e3f4a5b6c",
-      "version": [1, 0, 16],
+      "version": [1, 0, 17],
       "entry": "scripts/main.js"
     }
   ],
