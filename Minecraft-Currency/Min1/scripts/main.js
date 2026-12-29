@@ -62,3 +62,26 @@ world.afterEvents.playerInteractWithBlock.subscribe(ev=>{
  if(ev.block.typeId!=="banna:bank")return;
  showBank(ev.player).catch(()=>ev.player.sendMessage("§cخطا در باز کردن بانک."));
 });
+
+
+// BANNA bank is a two-block-tall structure: placing the base adds its upper half.
+world.afterEvents.playerPlaceBlock.subscribe((ev) => {
+  try {
+    if (ev.block.typeId !== "banna:bank") return;
+    const upper = ev.block.above();
+    if (upper && upper.isAir) upper.setType("banna:bank");
+  } catch {}
+});
+
+// Breaking either half removes the matching other half.
+world.afterEvents.playerBreakBlock.subscribe((ev) => {
+  try {
+    if (ev.brokenBlockPermutation.type.id !== "banna:bank") return;
+    const dim = ev.dimension;
+    const p = ev.block.location;
+    const below = dim.getBlock({ x:p.x, y:p.y-1, z:p.z });
+    const above = dim.getBlock({ x:p.x, y:p.y+1, z:p.z });
+    if (below?.typeId === "banna:bank") below.setType("minecraft:air");
+    else if (above?.typeId === "banna:bank") above.setType("minecraft:air");
+  } catch {}
+});
