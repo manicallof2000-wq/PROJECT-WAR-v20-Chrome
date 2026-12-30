@@ -4,14 +4,14 @@
     "name": "VB",
     "description": "VB coins and two-block ATM visuals",
     "uuid": "4b61fcb1-2e6c-4c1b-8c31-5e1b4e7a9912",
-    "version": [1, 0, 11],
+    "version": [1, 0, 12],
     "min_engine_version": [1, 21, 90]
   },
   "modules": [
     {
       "type": "resources",
       "uuid": "c51a7d2e-8f33-4a92-9b20-1f3c4d5e6a71",
-      "version": [1, 0, 11]
+      "version": [1, 0, 12]
     }
   ]
 }
