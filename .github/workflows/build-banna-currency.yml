@@ -20,35 +20,31 @@ jobs:
           from pathlib import Path
           out = Path("Minecraft-Currency/Nin2/textures/items")
           coins = {
-              "netherite_coin": ((12, 12, 16), (42, 37, 48), (105, 78, 128), "N"),
-              "diamond_coin": ((20, 115, 190), (55, 190, 245), (145, 235, 255), "D"),
-              "emerald_coin": ((10, 105, 48), (30, 175, 85), (135, 245, 160), "E"),
-              "gold_coin": ((150, 85, 0), (245, 175, 0), (255, 225, 70), "G"),
-              "iron_coin": ((75, 82, 90), (145, 155, 165), (220, 225, 230), "I"),
-              "silver_coin": ((115, 125, 138), (195, 205, 215), (250, 250, 255), "S"),
+              "netherite_coin": (8, 8, 10),
+              "diamond_coin": (35, 175, 235),
+              "emerald_coin": (20, 150, 65),
+              "gold_coin": (225, 165, 20),
+              "iron_coin": (145, 150, 155),
+              "silver_coin": (205, 212, 220),
           }
-          for name, (shadow, base, highlight, letter) in coins.items():
+          for name, rgb in coins.items():
               im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
               d = ImageDraw.Draw(im)
-              # Chunky square, pixel-art block coin with shaded bevel.
-              d.rectangle((7, 7, 57, 57), fill=shadow, outline=(12, 12, 16), width=3)
-              d.rectangle((11, 11, 53, 53), fill=base, outline=highlight, width=3)
-              d.rectangle((15, 15, 49, 21), fill=highlight)
-              d.rectangle((15, 23, 21, 47), fill=highlight)
-              d.rectangle((43, 27, 49, 49), fill=shadow)
-              d.rectangle((23, 43, 41, 49), fill=shadow)
-              d.rectangle((23, 25, 41, 41), fill=base)
-              d.rectangle((26, 28, 38, 38), outline=highlight, width=2)
-              d.text((29, 29), letter, fill=(255, 255, 255), stroke_width=1, stroke_fill=(10, 10, 10))
+              # Simple square pixel coin: solid color, no letters, symbols, or purple accents.
+              d.rectangle((8, 8, 55, 55), fill=rgb + (255,))
+              d.rectangle((8, 8, 55, 12), fill=tuple(min(255, c + 18) for c in rgb) + (255,))
+              d.rectangle((8, 8, 12, 55), fill=tuple(min(255, c + 12) for c in rgb) + (255,))
+              d.rectangle((52, 8, 55, 55), fill=tuple(max(0, c - 20) for c in rgb) + (255,))
+              d.rectangle((8, 52, 55, 55), fill=tuple(max(0, c - 25) for c in rgb) + (255,))
               im.save(out / (name + ".png"))
           PY
       - name: Package PP behavior pack
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../CB_BANNA_1.0.11.mcpack .
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../CB_BANNA_1.0.12.mcpack .
       - name: Package HH resource pack
-        run: cd Minecraft-Currency/Nin2 && zip -qr ../../VB_BANNA_1.0.11.mcpack .
+        run: cd Minecraft-Currency/Nin2 && zip -qr ../../VB_BANNA_1.0.12.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: BANNA-CB-VB-1.0.11
+          name: BANNA-CB-VB-1.0.12
           path: |
-            CB_BANNA_1.0.11.mcpack
-            VB_BANNA_1.0.11.mcpack
+            CB_BANNA_1.0.12.mcpack
+            VB_BANNA_1.0.12.mcpack
