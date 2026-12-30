@@ -65,16 +65,19 @@ async function showBank(player){
 }
 
 // Interact with either half of the two-block ATM.
-world.afterEvents.playerInteractWithBlock.subscribe(ev=>{
- const clicked=ev.block;
- if(clicked.typeId!=="banna:bank" && clicked.typeId!=="banna:bank_top")return;
- let lower=clicked;
- if(clicked.typeId==="banna:bank_top"){
-   const p=clicked.location;
-   lower=clicked.dimension.getBlock({x:p.x,y:p.y-1,z:p.z});
- }
- if(lower?.typeId!=="banna:bank")return;
- showBank(ev.player).catch(()=>ev.player.sendMessage("§cخطا در باز کردن خودپرداز."));
+world.afterEvents.playerInteractWithBlock.subscribe((ev) => {
+  const clicked = ev.block;
+  if (clicked.typeId !== "banna:bank" && clicked.typeId !== "banna:bank_top") return;
+  const player = ev.player;
+  // Open the UI on the next tick so Bedrock has fully left the block interaction callback.
+  system.run(() => {
+    try {
+      if (!player || !player.isValid()) return;
+      showBank(player).catch(() => player.sendMessage("§c[BANNA] منوی خودپرداز باز نشد؛ دوباره امتحان کن."));
+    } catch {
+      try { player.sendMessage("§c[BANNA] خطا در باز کردن خودپرداز."); } catch {}
+    }
+  });
 });
 
 // Place the upper half when the lower ATM block is placed.
