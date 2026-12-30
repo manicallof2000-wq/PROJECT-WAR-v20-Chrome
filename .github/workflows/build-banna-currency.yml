@@ -51,9 +51,9 @@ jobs:
           PY
           rm -f Minecraft-Currency/Nin2/terrain_texture.json Minecraft-Currency/Nin2/textures/blocks/atm.png.base64
       - name: Package behavior pack 1
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../BANNA_1.0.19_1.mcpack .
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../BANNA_1.0.20_1.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: BANNA-bank-only-1.0.19
+          name: BANNA-bank-only-1.0.20
           path: |
-            BANNA_1.0.19_1.mcpack
+            BANNA_1.0.20_1.mcpack
