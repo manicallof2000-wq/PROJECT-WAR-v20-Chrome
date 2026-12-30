@@ -66,6 +66,73 @@ function setBalance(player, id, value) {
   player.setDynamicProperty(bankKey(id), Math.max(0, value));
 }
 
+
+async function openDepositBag(player) {
+  if (!playerIsValid(player)) return;
+  const inv = getInventory(player);
+  if (!inv) {
+    player.sendMessage("§c[BANNA] کوله‌پشتی بازیکن در دسترس نیست.");
+    return;
+  }
+
+  const counts = coins.map(([id]) => countCoins(inv, id));
+  const form = new ActionFormData()
+    .title("§l§aکیف پول بانک")
+    .body("§f۱۰ خانهٔ کیف پول\n§7روی هر سکه بزنی، همهٔ همان نوع واریز می‌شود.\n§aیا همهٔ پول‌ها را یک‌جا واریز کن:");
+  for (let i = 0; i < 10; i++) {
+    if (i < coins.length && counts[i] > 0) {
+      form.button("§b" + coins[i][1] + "\n§f× " + counts[i]);
+    } else {
+      form.button("§8[ خانهٔ خالی ]");
+    }
+  }
+  form.button("§a§lواریز همهٔ پول‌ها");
+  form.button("§cبازگشت");
+
+  const answer = await form.show(player);
+  if (answer.canceled || !playerIsValid(player)) return;
+
+  if (answer.selection === 11) return;
+  if (answer.selection === 10) {
+    const report = [];
+    let totalTypes = 0;
+    for (const [id, name] of coins) {
+      const amount = countCoins(inv, id);
+      if (amount < 1) continue;
+      const removed = removeCoins(inv, id, amount);
+      if (removed > 0) {
+        setBalance(player, id, balance(player, id) + removed);
+        report.push(name + ": " + removed);
+        totalTypes++;
+      }
+    }
+    if (totalTypes === 0) {
+      player.sendMessage("§e[BANNA] پولی برای واریز در کیف تو نیست.");
+    } else {
+      player.sendMessage("§a[BANNA] همهٔ پول‌ها واریز شدند:\n§f" + report.join("\n"));
+    }
+    return;
+  }
+
+  if (answer.selection >= 0 && answer.selection < 10) {
+    if (answer.selection >= coins.length) {
+      player.sendMessage("§7این خانه خالی است.");
+      return;
+    }
+    const [id, name] = coins[answer.selection];
+    const amount = countCoins(inv, id);
+    if (amount < 1) {
+      player.sendMessage("§e[BANNA] از این نوع سکه در کیف تو نیست.");
+      return;
+    }
+    const removed = removeCoins(inv, id, amount);
+    if (removed > 0) {
+      setBalance(player, id, balance(player, id) + removed);
+      player.sendMessage("§a[BANNA] " + removed + " سکه " + name + " واریز شد.");
+    }
+  }
+}
+
 async function openBank(player) {
   if (!playerIsValid(player)) return;
   const inv = getInventory(player);
@@ -84,28 +151,7 @@ async function openBank(player) {
   if (result.canceled || !playerIsValid(player)) return;
 
   if (result.selection === 0) {
-    const depositForm = new ModalFormData()
-      .title("§l§aواریز به بانک")
-      .dropdown("نوع سکه", coins.map(c => c[1]), 0)
-      .textField("تعداد برای واریز", "مثلاً 10", "1");
-    const answer = await depositForm.show(player);
-    if (answer.canceled || !playerIsValid(player)) return;
-    const index = Number(answer.formValues[0]);
-    const amount = Math.floor(Number(answer.formValues[1]));
-    const coin = coins[index];
-    if (!coin || !Number.isSafeInteger(amount) || amount < 1) {
-      player.sendMessage("§c[BANNA] تعداد واردشده معتبر نیست.");
-      return;
-    }
-    const available = countCoins(inv, coin[0]);
-    const deposited = Math.min(amount, available);
-    if (deposited < 1) {
-      player.sendMessage("§c[BANNA] از این نوع سکه در کیف تو وجود ندارد.");
-      return;
-    }
-    const removed = removeCoins(inv, coin[0], deposited);
-    setBalance(player, coin[0], balance(player, coin[0]) + removed);
-    player.sendMessage("§a[BANNA] "+removed+" سکه "+coin[1]+" واریز شد.");
+    await openDepositBag(player);
     return;
   }
 
