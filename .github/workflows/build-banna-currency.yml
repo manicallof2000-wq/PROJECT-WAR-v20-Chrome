@@ -74,10 +74,10 @@ jobs:
       - name: Package behavior pack 4
         run: cd Minecraft-Currency/Min1 && zip -qr ../../BANNA_1.0.25_4.mcpack .
       - name: Package resource pack 2
-        run: cd Minecraft-Currency/Nin2 && zip -qr ../../BANNA_1.0.18_2.mcpack .
+        run: cd Minecraft-Currency/Nin2 && zip -qr ../../BANNA_1.0.19_2.mcpack .
       - uses: actions/upload-artifact@v4
         with:
           name: BANNA-packs-4-and-2-1.0.25
           path: |
             BANNA_1.0.25_4.mcpack
-            BANNA_1.0.18_2.mcpack
+            BANNA_1.0.19_2.mcpack
