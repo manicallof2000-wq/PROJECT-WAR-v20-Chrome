@@ -63,9 +63,9 @@ jobs:
           print(f"Validated {len(files)} JSON files")
           PY
       - name: Package behavior pack 3
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../BANNA_1.0.23_3.mcpack .
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../BANNA_1.0.24_3.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: BANNA-bank-only-1.0.23
+          name: BANNA-bank-only-1.0.24
           path: |
-            BANNA_1.0.23_3.mcpack
+            BANNA_1.0.24_3.mcpack
