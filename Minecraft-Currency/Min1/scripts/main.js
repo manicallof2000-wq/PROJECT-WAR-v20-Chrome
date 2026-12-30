@@ -70,14 +70,16 @@ world.afterEvents.playerInteractWithBlock.subscribe((ev) => {
   if (clicked.typeId !== "banna:bank" && clicked.typeId !== "banna:bank_top") return;
   const player = ev.player;
   // Open the UI on the next tick so Bedrock has fully left the block interaction callback.
-  system.run(() => {
+  system.runTimeout(() => {
     try {
       if (!player || !player.isValid()) return;
-      showBank(player).catch(() => player.sendMessage("§c[BANNA] منوی خودپرداز باز نشد؛ دوباره امتحان کن."));
-    } catch {
-      try { player.sendMessage("§c[BANNA] خطا در باز کردن خودپرداز."); } catch {}
+      showBank(player).catch((err) => {
+        try { player.sendMessage("§c[BANNA] خطای منوی بانک: " + String(err)); } catch {}
+      });
+    } catch (err) {
+      try { player.sendMessage("§c[BANNA] خطای باز کردن بانک: " + String(err)); } catch {}
     }
-  });
+  }, 2);
 });
 
 // Place the upper half when the lower ATM block is placed.
