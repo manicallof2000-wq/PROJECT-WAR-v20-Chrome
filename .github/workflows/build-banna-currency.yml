@@ -50,9 +50,9 @@ jobs:
                       d.ellipse((x-1, y-1, x+1, y+1), fill=shine + (255,))
               im.save(out / (name + ".png"))
           PY
-      - name: Package PP behavior pack
+      - name: Package mm behavior pack
         run: cd Minecraft-Currency/Min1 && zip -qr ../../CB_BANNA_1.0.14.mcpack .
-      - name: Package HH resource pack
+      - name: Package ssd resource pack
         run: cd Minecraft-Currency/Nin2 && zip -qr ../../VB_BANNA_1.0.14.mcpack .
       - uses: actions/upload-artifact@v4
         with:
