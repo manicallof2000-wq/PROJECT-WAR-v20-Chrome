@@ -10,6 +10,12 @@ const coins = [
   ["banna:silver_coin", "Silver"]
 ];
 
+function playerIsValid(player) {
+  // Script API 2.x exposes Entity.isValid as a boolean property, not a method.
+  try { return Boolean(player && player.isValid === true); }
+  catch { return false; }
+}
+
 const bankKey = (id) => "banna_bank_" + id.replace("banna:", "");
 
 function getInventory(player) {
@@ -61,7 +67,7 @@ function setBalance(player, id, value) {
 }
 
 async function openBank(player) {
-  if (!player?.isValid()) return;
+  if (!playerIsValid(player)) return;
   const inv = getInventory(player);
   if (!inv) {
     player.sendMessage("§c[BANNA] کوله‌پشتی بازیکن در دسترس نیست.");
@@ -75,7 +81,7 @@ async function openBank(player) {
   menu.button("§eبرداشت سکه");
   menu.button("§bموجودی حساب");
   const result = await menu.show(player);
-  if (result.canceled || !player.isValid()) return;
+  if (result.canceled || !playerIsValid(player)) return;
 
   if (result.selection === 0) {
     const depositForm = new ModalFormData()
@@ -83,7 +89,7 @@ async function openBank(player) {
       .dropdown("نوع سکه", coins.map(c => c[1]), 0)
       .textField("تعداد برای واریز", "مثلاً 10", "1");
     const answer = await depositForm.show(player);
-    if (answer.canceled || !player.isValid()) return;
+    if (answer.canceled || !playerIsValid(player)) return;
     const index = Number(answer.formValues[0]);
     const amount = Math.floor(Number(answer.formValues[1]));
     const coin = coins[index];
@@ -109,7 +115,7 @@ async function openBank(player) {
       .dropdown("نوع سکه", coins.map(c => c[1]), 0)
       .textField("تعداد برای برداشت", "مثلاً 10", "1");
     const answer = await withdrawForm.show(player);
-    if (answer.canceled || !player.isValid()) return;
+    if (answer.canceled || !playerIsValid(player)) return;
     const index = Number(answer.formValues[0]);
     const amount = Math.floor(Number(answer.formValues[1]));
     const coin = coins[index];
@@ -138,13 +144,13 @@ async function openBank(player) {
 const playersOpeningBank = new Set();
 
 function requestBankOpen(player) {
-  if (!player || !player.isValid()) return;
+  if (!player || !playerIsValid(player)) return;
   const key = player.id;
   if (playersOpeningBank.has(key)) return;
   playersOpeningBank.add(key);
 
   system.run(() => {
-    if (!player.isValid()) {
+    if (!playerIsValid(player)) {
       playersOpeningBank.delete(key);
       return;
     }
