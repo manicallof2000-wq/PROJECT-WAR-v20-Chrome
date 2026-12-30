@@ -50,13 +50,14 @@ jobs:
                       d.ellipse((x-1, y-1, x+1, y+1), fill=shine + (255,))
               im.save(out / (name + ".png"))
           PY
+          rm -f Minecraft-Currency/Nin2/terrain_texture.json Minecraft-Currency/Nin2/textures/blocks/atm.png.base64
       - name: Package mm behavior pack
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../CB_BANNA_1.0.14.mcpack .
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../CB_BANNA_1.0.15.mcpack .
       - name: Package ssd resource pack
-        run: cd Minecraft-Currency/Nin2 && zip -qr ../../VB_BANNA_1.0.14.mcpack .
+        run: cd Minecraft-Currency/Nin2 && zip -qr ../../VB_BANNA_1.0.15.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: BANNA-CB-VB-1.0.14
+          name: BANNA-CB-VB-1.0.15
           path: |
-            CB_BANNA_1.0.14.mcpack
-            VB_BANNA_1.0.14.mcpack
+            CB_BANNA_1.0.15.mcpack
+            VB_BANNA_1.0.15.mcpack
