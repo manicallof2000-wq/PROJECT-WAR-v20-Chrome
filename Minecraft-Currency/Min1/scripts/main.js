@@ -172,12 +172,28 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
   }
 });
 
-// Route B: global block-interaction event (available in @minecraft/server 2.8.0+).
-world.afterEvents.playerInteractWithBlock.subscribe((event) => {
-  const typeId = event.block?.typeId;
-  if (typeId !== "banna:bank" && typeId !== "banna:bank_top") return;
-  requestBankOpen(event.player);
-});
+// Route B: global BEFORE interaction event. The UI is opened in system.run
+// so no form is shown inside the before-event execution context.
+try {
+  world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
+    const typeId = event.block?.typeId;
+    if (typeId !== "banna:bank" && typeId !== "banna:bank_top") return;
+    requestBankOpen(event.player);
+  });
+} catch (error) {
+  console.warn("[BANNA] Before-interaction listener unavailable: " + String(error));
+}
+
+// Route C: global AFTER interaction event.
+try {
+  world.afterEvents.playerInteractWithBlock.subscribe((event) => {
+    const typeId = event.block?.typeId;
+    if (typeId !== "banna:bank" && typeId !== "banna:bank_top") return;
+    requestBankOpen(event.player);
+  });
+} catch (error) {
+  console.warn("[BANNA] After-interaction listener unavailable: " + String(error));
+}
 
 // Place the upper block automatically with the lower ATM block.
 world.afterEvents.playerPlaceBlock.subscribe((event) => {
