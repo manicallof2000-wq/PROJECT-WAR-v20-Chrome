@@ -133,22 +133,50 @@ async function openBank(player) {
   await new ActionFormData().title("§l§bموجودی بانک").body(lines).button("بازگشت").show(player);
 }
 
-// Register a dedicated custom interaction for both halves of the ATM.
-// Custom blocks do not reliably behave like vanilla interactable blocks.
+// One guarded entry point for both supported interaction routes.
+// The lock prevents a single tap from opening two forms if both events fire.
+const playersOpeningBank = new Set();
+
+function requestBankOpen(player) {
+  if (!player || !player.isValid()) return;
+  const key = player.id;
+  if (playersOpeningBank.has(key)) return;
+  playersOpeningBank.add(key);
+
+  system.run(() => {
+    if (!player.isValid()) {
+      playersOpeningBank.delete(key);
+      return;
+    }
+    openBank(player)
+      .catch((error) => {
+        try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
+      })
+      .finally(() => playersOpeningBank.delete(key));
+  });
+}
+
+// Route A: block custom component (Bedrock custom component API).
 const bankInteraction = {
   onPlayerInteract(event) {
-    const player = event.player;
-    if (!player) return;
-    system.run(() => {
-      if (!player.isValid()) return;
-      openBank(player).catch((error) => {
-        try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
-      });
-    });
+    requestBankOpen(event.player);
   }
 };
+
 system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
-  blockComponentRegistry.registerCustomComponent("banna:bank_interact", bankInteraction);
+  try {
+    blockComponentRegistry.registerCustomComponent("banna:bank_interact", bankInteraction);
+  } catch (error) {
+    // Keep the global interaction fallback available if component registration fails.
+    console.warn("[BANNA] Bank component registration: " + String(error));
+  }
+});
+
+// Route B: global block-interaction event (available in @minecraft/server 2.8.0+).
+world.afterEvents.playerInteractWithBlock.subscribe((event) => {
+  const typeId = event.block?.typeId;
+  if (typeId !== "banna:bank" && typeId !== "banna:bank_top") return;
+  requestBankOpen(event.player);
 });
 
 // Place the upper block automatically with the lower ATM block.
