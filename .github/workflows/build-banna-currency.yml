@@ -31,7 +31,6 @@ jobs:
               im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
               d = ImageDraw.Draw(im)
               def shade(rgb, amount): return tuple(max(0, min(255, c + amount)) for c in rgb)
-              # Ornate rectangular pendant/plaque inspired by the user's gold reference.
               d.arc((19, 0, 45, 22), 180, 360, fill=shine + (255,), width=4)
               d.ellipse((26, 4, 38, 16), fill=shade(base, -28) + (255,), outline=shine + (255,), width=2)
               d.rounded_rectangle((8, 12, 56, 61), radius=5, fill=shade(base, -55) + (255,), outline=shine + (255,), width=2)
@@ -51,13 +50,13 @@ jobs:
               im.save(out / (name + ".png"))
           PY
           rm -f Minecraft-Currency/Nin2/terrain_texture.json Minecraft-Currency/Nin2/textures/blocks/atm.png.base64
-      - name: Package mm behavior pack
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../CB_BANNA_1.0.16.mcpack .
-      - name: Package ssd resource pack
-        run: cd Minecraft-Currency/Nin2 && zip -qr ../../VB_BANNA_1.0.16.mcpack .
+      - name: Package behavior pack 1
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../BANNA_1.0.17_1.mcpack .
+      - name: Package resource pack 2
+        run: cd Minecraft-Currency/Nin2 && zip -qr ../../BANNA_1.0.17_2.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: BANNA-CB-VB-1.0.16
+          name: BANNA-1-2-1.0.17
           path: |
-            CB_BANNA_1.0.16.mcpack
-            VB_BANNA_1.0.16.mcpack
+            BANNA_1.0.17_1.mcpack
+            BANNA_1.0.17_2.mcpack
