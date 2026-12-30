@@ -70,8 +70,7 @@ async function openBank(player) {
 
   const menu = new ActionFormData()
     .title("§l§bBANNA ATM")
-    .body("§fمدیریت حساب بانّا
-یک عملیات را انتخاب کن:");
+    .body("§fمدیریت حساب بانّا\nیک عملیات را انتخاب کن:");
   menu.button("§aواریز سکه");
   menu.button("§eبرداشت سکه");
   menu.button("§bموجودی حساب");
