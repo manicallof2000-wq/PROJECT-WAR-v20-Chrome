@@ -133,17 +133,22 @@ async function openBank(player) {
   await new ActionFormData().title("§l§bموجودی بانک").body(lines).button("بازگشت").show(player);
 }
 
-// Open the same bank menu when either block of the two-block ATM is clicked.
-world.afterEvents.playerInteractWithBlock.subscribe((event) => {
-  const id = event.block?.typeId;
-  if (id !== "banna:bank" && id !== "banna:bank_top") return;
-  const player = event.player;
-  system.runTimeout(() => {
-    if (!player?.isValid()) return;
-    openBank(player).catch((error) => {
-      try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
+// Register a dedicated custom interaction for both halves of the ATM.
+// Custom blocks do not reliably behave like vanilla interactable blocks.
+const bankInteraction = {
+  onPlayerInteract(event) {
+    const player = event.player;
+    if (!player) return;
+    system.run(() => {
+      if (!player.isValid()) return;
+      openBank(player).catch((error) => {
+        try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
+      });
     });
-  }, 1);
+  }
+};
+system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
+  blockComponentRegistry.registerCustomComponent("banna:bank_interact", bankInteraction);
 });
 
 // Place the upper block automatically with the lower ATM block.
