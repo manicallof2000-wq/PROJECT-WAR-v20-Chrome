@@ -8,7 +8,7 @@
     "min_engine_version": [1, 21, 90]
   },
   "modules": [
-    { "type": "data", "uuid": "7b4e3a9c-9c2a-4db4-b0f2-4e8d2a11c601", "version": [1, 0, 25] },
+    { "type": "data", "uuid": "7b4e3a9c-9c2a-4db4-b0f2-4e8d2a11c601", "version": [1, 0, 26] },
     {
       "type": "script",
       "language": "javascript",
