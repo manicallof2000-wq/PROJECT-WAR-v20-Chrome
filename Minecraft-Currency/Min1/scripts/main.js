@@ -2,116 +2,182 @@ import { world, ItemStack, system } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 
 const coins = [
-  ["banna:netherite_coin","Netherite", "§0", 1],
-  ["banna:diamond_coin","Diamond", "§b", 10],
-  ["banna:emerald_coin","Emerald", "§a", 150],
-  ["banna:gold_coin","Gold", "§6", 200],
-  ["banna:iron_coin","Iron", "§7", 4000],
-  ["banna:silver_coin","Silver", "§f", 40000]
+  ["banna:netherite_coin", "Netherite"],
+  ["banna:diamond_coin", "Diamond"],
+  ["banna:emerald_coin", "Emerald"],
+  ["banna:gold_coin", "Gold"],
+  ["banna:iron_coin", "Iron"],
+  ["banna:silver_coin", "Silver"]
 ];
-const key = (id) => "banna_bank_" + id.replace("banna:","");
-function countItem(container, typeId) {
-  let total=0;
-  for(let i=0;i<container.size;i++){const it=container.getItem(i);if(it?.typeId===typeId) total+=it.amount;}
+
+const bankKey = (id) => "banna_bank_" + id.replace("banna:", "");
+
+function getInventory(player) {
+  return player.getComponent("minecraft:inventory")?.container;
+}
+function countCoins(inv, id) {
+  let total = 0;
+  for (let i = 0; i < inv.size; i++) {
+    const item = inv.getItem(i);
+    if (item?.typeId === id) total += item.amount;
+  }
   return total;
 }
-function removeItems(container,typeId,amount){
-  let left=amount;
-  for(let i=0;i<container.size && left>0;i++){
-    const it=container.getItem(i);
-    if(it?.typeId!==typeId) continue;
-    const take=Math.min(left,it.amount); left-=take;
-    if(take===it.amount) container.setItem(i,undefined);
-    else {it.amount-=take;container.setItem(i,it);}
+function removeCoins(inv, id, amount) {
+  let remaining = amount;
+  for (let i = 0; i < inv.size && remaining > 0; i++) {
+    const item = inv.getItem(i);
+    if (item?.typeId !== id) continue;
+    const take = Math.min(remaining, item.amount);
+    remaining -= take;
+    if (take === item.amount) inv.setItem(i);
+    else {
+      item.amount -= take;
+      inv.setItem(i, item);
+    }
   }
-  return amount-left;
+  return amount - remaining;
 }
-function addItems(player,typeId,amount){
-  const inv=player.getComponent("minecraft:inventory")?.container;
-  if(!inv) return 0;
-  let left=amount;
-  while(left>0){
-    const n=Math.min(64,left);
-    const rem=inv.addItem(new ItemStack(typeId,n));
-    if(rem){left-=n-rem.amount;break;}
-    left-=n;
+function giveCoins(player, id, amount) {
+  const inv = getInventory(player);
+  if (!inv) return 0;
+  let remaining = amount;
+  while (remaining > 0) {
+    const stack = Math.min(64, remaining);
+    const leftover = inv.addItem(new ItemStack(id, stack));
+    if (leftover) {
+      remaining -= stack - leftover.amount;
+      break;
+    }
+    remaining -= stack;
   }
-  return amount-left;
+  return amount - remaining;
 }
-async function showBank(player){
- const form=new ActionFormData().title("§l§bBANNA ATM").body("§fبه خودپرداز بانّا خوش آمدید\nموجودی حساب و مدیریت سکه‌ها");
- form.button("§aواریز همهٔ سکه‌ها");
- form.button("§eبرداشت سکه");
- form.button("§bنمایش موجودی");
- const res=await form.show(player); if(res.canceled)return;
- if(res.selection===0){
-   const inv=player.getComponent("minecraft:inventory")?.container;if(!inv)return;
-   let deposited=0;
-   for(const [id] of coins){const n=countItem(inv,id);if(n){removeItems(inv,id,n);player.setDynamicProperty(key(id),(Number(player.getDynamicProperty(key(id)))||0)+n);deposited+=n;}}
-   player.sendMessage("§a[BANNA] تعداد "+deposited+" سکه واریز شد.");
- } else if(res.selection===1){
-   const f=new ModalFormData().title("برداشت از خودپرداز").dropdown("نوع سکه",coins.map(c=>c[1]),0).textField("تعداد","مثلاً 10","1");
-   const a=await f.show(player);if(a.canceled)return;
-   const [idx,raw]=a.formValues;const c=coins[idx];const n=Math.floor(Number(raw));
-   if(!Number.isFinite(n)||n<1||n>100000){player.sendMessage("§cتعداد نامعتبر است.");return;}
-   const bal=Number(player.getDynamicProperty(key(c[0])))||0;
-   if(n>bal){player.sendMessage("§cموجودی کافی نیست.");return;}
-   const added=addItems(player,c[0],n);player.setDynamicProperty(key(c[0]),bal-added);
-   player.sendMessage("§a[BANNA] "+added+" سکه برداشت شد.");
- } else {
-   const lines=coins.map(c=>c[1]+": "+(Number(player.getDynamicProperty(key(c[0])))||0)).join("\n");
-   player.sendMessage("§b[BANNA ATM]\n"+lines);
- }
+function balance(player, id) {
+  return Number(player.getDynamicProperty(bankKey(id))) || 0;
+}
+function setBalance(player, id, value) {
+  player.setDynamicProperty(bankKey(id), Math.max(0, value));
 }
 
-// Interact with either half of the two-block ATM.
-world.afterEvents.playerInteractWithBlock.subscribe((ev) => {
-  const clicked = ev.block;
-  if (clicked.typeId !== "banna:bank" && clicked.typeId !== "banna:bank_top") return;
-  const player = ev.player;
-  // Open the UI on the next tick so Bedrock has fully left the block interaction callback.
-  system.runTimeout(() => {
-    try {
-      if (!player || !player.isValid()) return;
-      showBank(player).catch((err) => {
-        try { player.sendMessage("§c[BANNA] خطای منوی بانک: " + String(err)); } catch {}
-      });
-    } catch (err) {
-      try { player.sendMessage("§c[BANNA] خطای باز کردن بانک: " + String(err)); } catch {}
+async function openBank(player) {
+  if (!player?.isValid()) return;
+  const inv = getInventory(player);
+  if (!inv) {
+    player.sendMessage("§c[BANNA] کوله‌پشتی بازیکن در دسترس نیست.");
+    return;
+  }
+
+  const menu = new ActionFormData()
+    .title("§l§bBANNA ATM")
+    .body("§fمدیریت حساب بانّا
+یک عملیات را انتخاب کن:");
+  menu.button("§aواریز سکه");
+  menu.button("§eبرداشت سکه");
+  menu.button("§bموجودی حساب");
+  const result = await menu.show(player);
+  if (result.canceled || !player.isValid()) return;
+
+  if (result.selection === 0) {
+    const depositForm = new ModalFormData()
+      .title("§l§aواریز به بانک")
+      .dropdown("نوع سکه", coins.map(c => c[1]), 0)
+      .textField("تعداد برای واریز", "مثلاً 10", "1");
+    const answer = await depositForm.show(player);
+    if (answer.canceled || !player.isValid()) return;
+    const index = Number(answer.formValues[0]);
+    const amount = Math.floor(Number(answer.formValues[1]));
+    const coin = coins[index];
+    if (!coin || !Number.isSafeInteger(amount) || amount < 1) {
+      player.sendMessage("§c[BANNA] تعداد واردشده معتبر نیست.");
+      return;
     }
-  }, 2);
+    const available = countCoins(inv, coin[0]);
+    const deposited = Math.min(amount, available);
+    if (deposited < 1) {
+      player.sendMessage("§c[BANNA] از این نوع سکه در کیف تو وجود ندارد.");
+      return;
+    }
+    const removed = removeCoins(inv, coin[0], deposited);
+    setBalance(player, coin[0], balance(player, coin[0]) + removed);
+    player.sendMessage("§a[BANNA] "+removed+" سکه "+coin[1]+" واریز شد.");
+    return;
+  }
+
+  if (result.selection === 1) {
+    const withdrawForm = new ModalFormData()
+      .title("§l§eبرداشت از بانک")
+      .dropdown("نوع سکه", coins.map(c => c[1]), 0)
+      .textField("تعداد برای برداشت", "مثلاً 10", "1");
+    const answer = await withdrawForm.show(player);
+    if (answer.canceled || !player.isValid()) return;
+    const index = Number(answer.formValues[0]);
+    const amount = Math.floor(Number(answer.formValues[1]));
+    const coin = coins[index];
+    if (!coin || !Number.isSafeInteger(amount) || amount < 1) {
+      player.sendMessage("§c[BANNA] تعداد واردشده معتبر نیست.");
+      return;
+    }
+    const current = balance(player, coin[0]);
+    if (amount > current) {
+      player.sendMessage("§c[BANNA] موجودی حساب کافی نیست. موجودی: "+current);
+      return;
+    }
+    const added = giveCoins(player, coin[0], amount);
+    setBalance(player, coin[0], current - added);
+    player.sendMessage("§a[BANNA] "+added+" سکه "+coin[1]+" برداشت شد.");
+    if (added < amount) player.sendMessage("§eفضای کیف پر بود؛ فقط "+added+" سکه تحویل شد.");
+    return;
+  }
+
+  const lines = coins.map(c => "§f"+c[1]+": §b"+balance(player, c[0])).join("\n");
+  await new ActionFormData().title("§l§bموجودی بانک").body(lines).button("بازگشت").show(player);
+}
+
+// Open the same bank menu when either block of the two-block ATM is clicked.
+world.afterEvents.playerInteractWithBlock.subscribe((event) => {
+  const id = event.block?.typeId;
+  if (id !== "banna:bank" && id !== "banna:bank_top") return;
+  const player = event.player;
+  system.runTimeout(() => {
+    if (!player?.isValid()) return;
+    openBank(player).catch((error) => {
+      try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
+    });
+  }, 1);
 });
 
-// Place the upper half when the lower ATM block is placed.
-world.afterEvents.playerPlaceBlock.subscribe((ev) => {
-  if (ev.block.typeId !== "banna:bank") return;
-  const dim = ev.dimension;
-  const p = ev.block.location;
-  const player = ev.player;
+// Place the upper block automatically with the lower ATM block.
+world.afterEvents.playerPlaceBlock.subscribe((event) => {
+  if (event.block?.typeId !== "banna:bank") return;
+  const dimension = event.dimension;
+  const location = event.block.location;
+  const player = event.player;
   system.run(() => {
     try {
-      const lower = dim.getBlock(p);
+      const lower = dimension.getBlock(location);
       if (lower?.typeId !== "banna:bank") return;
-      const upper = dim.getBlock({ x:p.x, y:p.y+1, z:p.z });
-      if (upper?.isAir) {
-        upper.setType("banna:bank_top");
-      } else {
+      const upper = dimension.getBlock({ x: location.x, y: location.y + 1, z: location.z });
+      if (upper?.isAir) upper.setType("banna:bank_top");
+      else {
         lower.setType("minecraft:air");
-        player?.sendMessage("§cبرای نصب خودپرداز، فضای بالای آن باید خالی باشد.");
+        player?.sendMessage("§cبرای نصب بانک، فضای بالای آن باید خالی باشد.");
       }
-    } catch {}
+    } catch (error) {
+      try { player?.sendMessage("§c[BANNA] خطای نصب بانک: " + String(error)); } catch {}
+    }
   });
 });
 
 // Breaking either half removes the other half.
-world.afterEvents.playerBreakBlock.subscribe((ev) => {
+world.afterEvents.playerBreakBlock.subscribe((event) => {
   try {
-    const id = ev.brokenBlockPermutation.type.id;
+    const id = event.brokenBlockPermutation.type.id;
     if (id !== "banna:bank" && id !== "banna:bank_top") return;
-    const p = ev.block.location;
+    const p = event.block.location;
     const other = id === "banna:bank"
-      ? ev.dimension.getBlock({ x:p.x, y:p.y+1, z:p.z })
-      : ev.dimension.getBlock({ x:p.x, y:p.y-1, z:p.z });
+      ? event.dimension.getBlock({ x: p.x, y: p.y + 1, z: p.z })
+      : event.dimension.getBlock({ x: p.x, y: p.y - 1, z: p.z });
     if (other?.typeId === (id === "banna:bank" ? "banna:bank_top" : "banna:bank")) {
       other.setType("minecraft:air");
     }
