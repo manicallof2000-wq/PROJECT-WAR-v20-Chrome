@@ -20,31 +20,43 @@ jobs:
           from pathlib import Path
           out = Path("Minecraft-Currency/Nin2/textures/items")
           coins = {
-              "netherite_coin": (8, 8, 10),
-              "diamond_coin": (35, 175, 235),
-              "emerald_coin": (20, 150, 65),
-              "gold_coin": (225, 165, 20),
-              "iron_coin": (145, 150, 155),
-              "silver_coin": (205, 212, 220),
+              "netherite_coin": ((12, 12, 16), (48, 48, 56)),
+              "diamond_coin": ((35, 155, 225), (115, 225, 255)),
+              "emerald_coin": ((18, 135, 62), (90, 220, 125)),
+              "gold_coin": ((205, 135, 18), (255, 225, 105)),
+              "iron_coin": ((105, 115, 125), (205, 215, 225)),
+              "silver_coin": ((155, 170, 185), (245, 250, 255)),
           }
-          for name, rgb in coins.items():
+          for name, (base, shine) in coins.items():
               im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
               d = ImageDraw.Draw(im)
-              # Simple square pixel coin: solid color, no letters, symbols, or purple accents.
-              d.rectangle((8, 8, 55, 55), fill=rgb + (255,))
-              d.rectangle((8, 8, 55, 12), fill=tuple(min(255, c + 18) for c in rgb) + (255,))
-              d.rectangle((8, 8, 12, 55), fill=tuple(min(255, c + 12) for c in rgb) + (255,))
-              d.rectangle((52, 8, 55, 55), fill=tuple(max(0, c - 20) for c in rgb) + (255,))
-              d.rectangle((8, 52, 55, 55), fill=tuple(max(0, c - 25) for c in rgb) + (255,))
+              def shade(rgb, amount): return tuple(max(0, min(255, c + amount)) for c in rgb)
+              # Ornate rectangular pendant/plaque inspired by the user's gold reference.
+              d.arc((19, 0, 45, 22), 180, 360, fill=shine + (255,), width=4)
+              d.ellipse((26, 4, 38, 16), fill=shade(base, -28) + (255,), outline=shine + (255,), width=2)
+              d.rounded_rectangle((8, 12, 56, 61), radius=5, fill=shade(base, -55) + (255,), outline=shine + (255,), width=2)
+              d.rounded_rectangle((11, 15, 53, 58), radius=3, fill=base + (255,), outline=shade(shine, -25) + (255,), width=2)
+              d.line((14, 18, 50, 18), fill=shade(shine, 18) + (255,), width=2)
+              d.line((14, 54, 50, 54), fill=shade(base, -35) + (255,), width=2)
+              d.line((14, 18, 14, 54), fill=shade(shine, 10) + (255,), width=2)
+              d.line((50, 18, 50, 54), fill=shade(base, -40) + (255,), width=2)
+              d.ellipse((21, 25, 43, 47), fill=shade(base, -30) + (255,), outline=shine + (255,), width=2)
+              d.ellipse((24, 28, 40, 44), outline=shade(shine, 12) + (255,), width=2)
+              d.polygon([(32, 27), (39, 36), (32, 45), (25, 36)], fill=shade(base, 22) + (255,), outline=shade(shine, 20) + (255,))
+              d.line((32, 29, 32, 43), fill=shine + (255,), width=1)
+              d.line((27, 36, 37, 36), fill=shade(shine, -5) + (255,), width=1)
+              for x in (17, 47):
+                  for y in (22, 50):
+                      d.ellipse((x-1, y-1, x+1, y+1), fill=shine + (255,))
               im.save(out / (name + ".png"))
           PY
       - name: Package PP behavior pack
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../CB_BANNA_1.0.12.mcpack .
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../CB_BANNA_1.0.14.mcpack .
       - name: Package HH resource pack
-        run: cd Minecraft-Currency/Nin2 && zip -qr ../../VB_BANNA_1.0.12.mcpack .
+        run: cd Minecraft-Currency/Nin2 && zip -qr ../../VB_BANNA_1.0.14.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: BANNA-CB-VB-1.0.12
+          name: BANNA-CB-VB-1.0.14
           path: |
-            CB_BANNA_1.0.12.mcpack
-            VB_BANNA_1.0.12.mcpack
+            CB_BANNA_1.0.14.mcpack
+            VB_BANNA_1.0.14.mcpack
