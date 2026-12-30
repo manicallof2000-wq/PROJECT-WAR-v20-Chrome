@@ -1,7 +1,7 @@
 {
   "format_version": 2,
   "header": {
-    "name": "3",
+    "name": "4",
     "description": "CB currency and two-block ATM behavior pack",
     "uuid": "8f35c25d-11e7-4a43-92d4-8e5c4c6a2a11",
     "version": [
