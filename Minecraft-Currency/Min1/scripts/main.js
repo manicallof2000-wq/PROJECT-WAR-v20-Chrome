@@ -76,15 +76,29 @@ async function openDepositBag(player) {
   }
 
   const counts = coins.map(([id]) => countCoins(inv, id));
+  const symbols = ["N", "D", "E", "G", "I", "S"];
+  const cells = [];
+  for (let i = 0; i < 10; i++) {
+    if (i < coins.length) {
+      const amount = counts[i];
+      const symbol = symbols[i];
+      cells.push("§8┌──────┐§r\n" +
+        (amount > 0 ? "§b│ " + symbol + " ×" + amount + "§r" : "§7│ " + symbol + " ۰§r") +
+        "\n§8└──────┘§r");
+    } else {
+      cells.push("§8┌──────┐§r\n§7│ خالی │§r\n§8└──────┘§r");
+    }
+  }
+  const row1 = [0,1,2,3,4].map(i => cells[i]).join("  ");
+  const row2 = [5,6,7,8,9].map(i => cells[i]).join("  ");
+  const legend = coins.map(([id, name], i) => symbols[i] + "=" + name).join("   ");
   const form = new ActionFormData()
     .title("§l§aکیف پول بانک")
-    .body("§f۱۰ خانهٔ کیف پول\n§7روی هر سکه بزنی، همهٔ همان نوع واریز می‌شود.\n§aیا همهٔ پول‌ها را یک‌جا واریز کن:");
-  for (let i = 0; i < 10; i++) {
-    if (i < coins.length && counts[i] > 0) {
-      form.button("§b" + coins[i][1] + "\n§f× " + counts[i]);
-    } else {
-      form.button("§8[ خانهٔ خالی ]");
-    }
+    .body("§fکیف پول ۱۰ خانه‌ای\n§7موجودی هر نوع سکه در خانهٔ خودش نمایش داده می‌شود.\n\n" +
+      row1 + "\n\n" + row2 + "\n\n§f" + legend +
+      "\n\n§aبرای واریز، نوع سکه را از دکمه‌های زیر انتخاب کن؛ یا همه را یک‌جا واریز کن.");
+  for (let i = 0; i < coins.length; i++) {
+    form.button("§bواریز همهٔ " + coins[i][1] + " §7(×" + counts[i] + ")");
   }
   form.button("§a§lواریز همهٔ پول‌ها");
   form.button("§cبازگشت");
@@ -92,8 +106,8 @@ async function openDepositBag(player) {
   const answer = await form.show(player);
   if (answer.canceled || !playerIsValid(player)) return;
 
-  if (answer.selection === 11) return;
-  if (answer.selection === 10) {
+  if (answer.selection === 7) return;
+  if (answer.selection === 6) {
     const report = [];
     let totalTypes = 0;
     for (const [id, name] of coins) {
@@ -114,11 +128,7 @@ async function openDepositBag(player) {
     return;
   }
 
-  if (answer.selection >= 0 && answer.selection < 10) {
-    if (answer.selection >= coins.length) {
-      player.sendMessage("§7این خانه خالی است.");
-      return;
-    }
+  if (answer.selection >= 0 && answer.selection < coins.length) {
     const [id, name] = coins[answer.selection];
     const amount = countCoins(inv, id);
     if (amount < 1) {
