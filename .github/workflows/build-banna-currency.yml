@@ -49,23 +49,35 @@ jobs:
                       d.ellipse((x-1, y-1, x+1, y+1), fill=shine + (255,))
               im.save(out / (name + ".png"))
           PY
-          rm -f Minecraft-Currency/Nin2/terrain_texture.json Minecraft-Currency/Nin2/textures/blocks/atm.png.base64
-      - name: Validate behavior pack scripts and JSON
+          # Keep the root terrain_texture.json: Bedrock needs it to map the ATM texture.
+          rm -f Minecraft-Currency/Nin2/textures/blocks/atm.png.base64
+      - name: Validate scripts and both packs
         run: |
           node --check Minecraft-Currency/Min1/scripts/main.js
           python - <<'PY'
           import json
           from pathlib import Path
-          root = Path("Minecraft-Currency/Min1")
-          files = [root / "manifest.json", *root.glob("blocks/*.json"), *root.glob("items/*.json")]
-          for path in files:
-              json.loads(path.read_text(encoding="utf-8"))
-          print(f"Validated {len(files)} JSON files")
+          for root in (Path("Minecraft-Currency/Min1"), Path("Minecraft-Currency/Nin2")):
+              files = list(root.rglob("*.json"))
+              for path in files:
+                  json.loads(path.read_text(encoding="utf-8"))
+              print(f"Validated {len(files)} JSON files in {root}")
+          required = [
+              Path("Minecraft-Currency/Nin2/terrain_texture.json"),
+              Path("Minecraft-Currency/Nin2/textures/item_texture.json"),
+              Path("Minecraft-Currency/Nin2/textures/blocks/atm.png"),
+          ]
+          missing = [str(p) for p in required if not p.exists()]
+          if missing:
+              raise SystemExit("Missing resource pack files: " + ", ".join(missing))
           PY
       - name: Package behavior pack 4
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../BANNA_1.0.24_4.mcpack .
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../BANNA_1.0.25_4.mcpack .
+      - name: Package resource pack 2
+        run: cd Minecraft-Currency/Nin2 && zip -qr ../../BANNA_1.0.18_2.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: BANNA-bank-4-1.0.24
+          name: BANNA-packs-4-and-2-1.0.25
           path: |
-            BANNA_1.0.24_4.mcpack
+            BANNA_1.0.25_4.mcpack
+            BANNA_1.0.18_2.mcpack
