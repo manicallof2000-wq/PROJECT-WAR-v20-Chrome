@@ -175,23 +175,22 @@ function makeBankUiItem(typeId, label) {
 function isBankUiItem(item) {
   if (!item) return false;
   const label = String(item.nameTag || "");
-  if (item.typeId === "minecraft:paper") {
-    return ["Netherite", "Diamond", "Emerald", "Gold", "Iron", "Silver"]
-      .some((name) => label.includes(name));
-  }
   if (item.typeId === "minecraft:lime_dye") return label.includes("Deposit");
   if (item.typeId === "minecraft:red_dye") return label.includes("Withdraw");
   if (item.typeId === "minecraft:gray_stained_glass_pane") {
     return label.includes("BANNA Bank Account");
   }
-  return coins.some(([id]) => item.typeId === id) && label.includes("| Balance:");
+  // Coin icons in the first row are selectors; balance icons are display-only.
+  return coins.some(([id]) => item.typeId === id) &&
+    (label.includes("Bank selector") || label.includes("| Balance:"));
 }
 
 function refreshVirtualBank(player, container, selected) {
   const selectorLabels = ["Netherite", "Diamond", "Emerald", "Gold", "Iron", "Silver"];
   for (let i = 0; i < 6; i++) {
-    const item = makeBankUiItem("minecraft:paper",
-      (i === selected ? "§a» " : "§f") + selectorLabels[i]);
+    // Use each real custom coin icon instead of a blank paper placeholder.
+    const item = makeBankUiItem(coins[i][0],
+      (i === selected ? "§a» " : "§f") + selectorLabels[i] + " §8(Bank selector)");
     container.setItem(i, item);
   }
   container.setItem(9, makeBankUiItem("minecraft:lime_dye", "§a§lDeposit"));
@@ -235,7 +234,7 @@ function openBank(player, attempt = 0) {
     if (!manager || typeof manager.create !== "function") {
       throw new Error("VirtualContainer API در این نسخه در دسترس نیست؛ Beta APIs را بررسی کن.");
     }
-    const container = manager.create({ size: 27, title: "Main" });
+    const container = manager.create({ size: 27, title: "BANNA Bank" });
     const session = { player, selected: 0 };
     virtualBankSessions.set(container, session);
     refreshVirtualBank(player, container, session.selected);
