@@ -235,7 +235,9 @@ function openBank(player, attempt = 0) {
   }
 }
 
-world.afterEvents.virtualContainerItemChange.subscribe((event) => {
+const virtualContainerChangeSignal = world.afterEvents?.virtualContainerItemChange;
+if (virtualContainerChangeSignal?.subscribe) {
+virtualContainerChangeSignal.subscribe((event) => {
   const session = virtualBankSessions.get(event.container);
   if (!session) return;
   const player = event.player;
@@ -311,6 +313,9 @@ world.afterEvents.virtualContainerItemChange.subscribe((event) => {
     refreshVirtualBank(player, event.container, session.selected);
   });
 });
+} else {
+  console.warn("[BANNA] virtualContainerItemChange is unavailable; bank slot actions are disabled.");
+}
 
 // One guarded entry point for both supported interaction routes.
 // The lock prevents a single tap from opening two forms if both events fire.
