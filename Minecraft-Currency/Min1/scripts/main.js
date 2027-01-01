@@ -66,6 +66,31 @@ function setBalance(player, id, value) {
   player.setDynamicProperty(bankKey(id), Math.max(0, value));
 }
 
+function compactSlotCount(value) {
+  const n = Math.max(0, Number(value) || 0);
+  if (n < 1000) return String(n);
+  if (n < 1_000_000) return Math.floor(n / 1000) + "k";
+  if (n < 1_000_000_000) return Math.floor(n / 1_000_000) + "m";
+  if (n < 1_000_000_000_000) return Math.floor(n / 1_000_000_000) + "b";
+  return "MAX";
+}
+
+// Six fixed display cells arranged as a 2-by-3 bank tray.
+function sixSlotGrid(amounts) {
+  const symbols = ["N", "D", "E", "G", "I", "S"];
+  const rows = [];
+  for (let row = 0; row < 2; row++) {
+    const start = row * 3;
+    const indexes = [start, start + 1, start + 2];
+    rows.push([
+      indexes.map(() => "┌───────┐").join("  "),
+      indexes.map((i) => "│ " + symbols[i] + ":" + compactSlotCount(amounts[i]).padStart(4, " ") + "│").join("  "),
+      indexes.map(() => "└───────┘").join("  ")
+    ].join("\n"));
+  }
+  return rows.join("\n\n");
+}
+
 
 async function openDepositBag(player) {
   if (!playerIsValid(player)) return;
@@ -77,20 +102,11 @@ async function openDepositBag(player) {
 
   const counts = coins.map(([id]) => countCoins(inv, id));
   const symbols = ["N", "D", "E", "G", "I", "S"];
-  const cells = [];
-  for (let i = 0; i < 6; i++) {
-    const amount = counts[i];
-    const symbol = symbols[i];
-    cells.push("§8┌──────┐§r\n" +
-      (amount > 0 ? "§b│ " + symbol + " ×" + amount + "§r" : "§7│ " + symbol + " ۰§r") +
-      "\n§8└──────┘§r");
-  }
-  const row1 = cells.join("  ");
   const legend = coins.map(([id, name], i) => symbols[i] + "=" + name).join("   ");
   const form = new ActionFormData()
     .title("§l§aکیف پول بانک")
     .body("§fکیف پول ۶ خانه‌ای\n§7موجودی هر نوع سکه در خانهٔ خودش نمایش داده می‌شود.\n\n" +
-      row1 + "\n\n§f" + legend +
+      sixSlotGrid(counts) + "\n\n§f" + legend +
       "\n\n§aبرای واریز، نوع سکه را از دکمه‌های زیر انتخاب کن؛ یا همه را یک‌جا واریز کن.");
   for (let i = 0; i < coins.length; i++) {
     form.button("§bواریز همهٔ " + coins[i][1] + " §7(×" + counts[i] + ")");
@@ -146,11 +162,16 @@ async function openBank(player) {
     return;
   }
 
+  const bankCounts = coins.map(([id]) => balance(player, id));
+  const symbols = ["N", "D", "E", "G", "I", "S"];
+  const legend = coins.map(([id, name], i) => symbols[i] + "=" + name).join("   ");
   const menu = new ActionFormData()
     .title("§l§bBANNA ATM")
-    .body("§fمدیریت حساب بانّا\nیک عملیات را انتخاب کن:");
-  menu.button("§a§lواریز");
-  menu.button("§e§lبرداشت");
+    .body("§fموجودی حساب بانّا\n§7هر خانه مخصوص یک نوع سکه است.\n\n" +
+      sixSlotGrid(bankCounts) + "\n\n§f" + legend +
+      "\n\n§7برای انجام عملیات یکی از دکمه‌ها را بزن:");
+  menu.button("§a§l▣ واریز");
+  menu.button("§e§l▣ برداشت");
   const result = await menu.show(player);
   if (result.canceled || !playerIsValid(player)) return;
 
