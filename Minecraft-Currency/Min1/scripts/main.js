@@ -78,24 +78,19 @@ async function openDepositBag(player) {
   const counts = coins.map(([id]) => countCoins(inv, id));
   const symbols = ["N", "D", "E", "G", "I", "S"];
   const cells = [];
-  for (let i = 0; i < 10; i++) {
-    if (i < coins.length) {
-      const amount = counts[i];
-      const symbol = symbols[i];
-      cells.push("§8┌──────┐§r\n" +
-        (amount > 0 ? "§b│ " + symbol + " ×" + amount + "§r" : "§7│ " + symbol + " ۰§r") +
-        "\n§8└──────┘§r");
-    } else {
-      cells.push("§8┌──────┐§r\n§7│ خالی │§r\n§8└──────┘§r");
-    }
+  for (let i = 0; i < 6; i++) {
+    const amount = counts[i];
+    const symbol = symbols[i];
+    cells.push("§8┌──────┐§r\n" +
+      (amount > 0 ? "§b│ " + symbol + " ×" + amount + "§r" : "§7│ " + symbol + " ۰§r") +
+      "\n§8└──────┘§r");
   }
-  const row1 = [0,1,2,3,4].map(i => cells[i]).join("  ");
-  const row2 = [5,6,7,8,9].map(i => cells[i]).join("  ");
+  const row1 = cells.join("  ");
   const legend = coins.map(([id, name], i) => symbols[i] + "=" + name).join("   ");
   const form = new ActionFormData()
     .title("§l§aکیف پول بانک")
-    .body("§fکیف پول ۱۰ خانه‌ای\n§7موجودی هر نوع سکه در خانهٔ خودش نمایش داده می‌شود.\n\n" +
-      row1 + "\n\n" + row2 + "\n\n§f" + legend +
+    .body("§fکیف پول ۶ خانه‌ای\n§7موجودی هر نوع سکه در خانهٔ خودش نمایش داده می‌شود.\n\n" +
+      row1 + "\n\n§f" + legend +
       "\n\n§aبرای واریز، نوع سکه را از دکمه‌های زیر انتخاب کن؛ یا همه را یک‌جا واریز کن.");
   for (let i = 0; i < coins.length; i++) {
     form.button("§bواریز همهٔ " + coins[i][1] + " §7(×" + counts[i] + ")");
@@ -154,9 +149,8 @@ async function openBank(player) {
   const menu = new ActionFormData()
     .title("§l§bBANNA ATM")
     .body("§fمدیریت حساب بانّا\nیک عملیات را انتخاب کن:");
-  menu.button("§aواریز سکه");
-  menu.button("§eبرداشت سکه");
-  menu.button("§bموجودی حساب");
+  menu.button("§a§lواریز");
+  menu.button("§e§lبرداشت");
   const result = await menu.show(player);
   if (result.canceled || !playerIsValid(player)) return;
 
