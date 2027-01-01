@@ -172,6 +172,21 @@ function makeBankUiItem(typeId, label) {
   return item;
 }
 
+function isBankUiItem(item) {
+  if (!item) return false;
+  const label = String(item.nameTag || "");
+  if (item.typeId === "minecraft:paper") {
+    return ["Netherite", "Diamond", "Emerald", "Gold", "Iron", "Silver"]
+      .some((name) => label.includes(name));
+  }
+  if (item.typeId === "minecraft:lime_dye") return label.includes("Deposit");
+  if (item.typeId === "minecraft:red_dye") return label.includes("Withdraw");
+  if (item.typeId === "minecraft:gray_stained_glass_pane") {
+    return label.includes("BANNA Bank Account");
+  }
+  return coins.some(([id]) => item.typeId === id) && label.includes("| Balance:");
+}
+
 function refreshVirtualBank(player, container, selected) {
   const selectorLabels = ["Netherite", "Diamond", "Emerald", "Gold", "Iron", "Silver"];
   for (let i = 0; i < 6; i++) {
@@ -256,35 +271,17 @@ virtualContainerChangeSignal.subscribe((event) => {
     const inv = getInventory(player);
     if (!inv) return;
 
-    // Any real item accidentally moved into a display/button cell is returned.
+    // Protect every virtual slot: real items must never be overwritten by a UI refresh.
     const inserted = event.itemStack;
-    if (inserted && event.slot >= 0 && event.slot < 18) {
-      const insertedLabel = String(inserted.nameTag || "");
-      const isUiPaper = inserted.typeId === "minecraft:paper" &&
-        ["Netherite", "Diamond", "Emerald", "Gold", "Iron", "Silver"]
-          .some((label) => insertedLabel.includes(label));
-      const isUiButton = (inserted.typeId === "minecraft:lime_dye" ||
-        inserted.typeId === "minecraft:red_dye" ||
-        inserted.typeId === "minecraft:gray_stained_glass_pane") &&
-        String(inserted.nameTag || "").trim().length > 0;
-      if (!isUiPaper && !isUiButton) {
-        const leftover = inv.addItem(inserted);
-        if (leftover) player.dimension.spawnItem(leftover, player.location);
-      }
+    if (inserted && !isBankUiItem(inserted)) {
+      const leftover = inv.addItem(inserted);
+      if (leftover) player.dimension.spawnItem(leftover, player.location);
     }
 
     const cursorItem = clearVirtualCursor(player);
-    if (cursorItem) {
-      const label = String(cursorItem.nameTag || "");
-      const isUi = label.includes("Netherite") || label.includes("Diamond") ||
-        label.includes("Emerald") || label.includes("Gold") ||
-        label.includes("Iron") || label.includes("Silver") ||
-        label.includes("Deposit") || label.includes("Withdraw") ||
-        cursorItem.typeId === "minecraft:gray_stained_glass_pane";
-      if (!isUi) {
-        const leftover = inv.addItem(cursorItem);
-        if (leftover) player.dimension.spawnItem(leftover, player.location);
-      }
+    if (cursorItem && !isBankUiItem(cursorItem)) {
+      const leftover = inv.addItem(cursorItem);
+      if (leftover) player.dimension.spawnItem(leftover, player.location);
     }
 
     const slot = event.slot;
