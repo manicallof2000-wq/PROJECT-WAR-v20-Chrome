@@ -161,10 +161,6 @@ async function openDepositBag(player) {
 }
 
 const virtualBankSessions = new WeakMap();
-const playersOpeningBank = new Set();
-
-// Keep the per-player lock for the entire time the bank screen is open.
-// The lock is released only by the virtual-container close event.
 
 function makeBankUiItem(typeId, label) {
   const item = new ItemStack(typeId, 1);
@@ -172,44 +168,27 @@ function makeBankUiItem(typeId, label) {
   return item;
 }
 
-function isBankUiItem(item) {
-  if (!item) return false;
-  const label = String(item.nameTag || "");
-  if (item.typeId === "minecraft:lime_dye") return label.includes("Deposit");
-  if (item.typeId === "minecraft:red_dye") return label.includes("Withdraw");
-  if (item.typeId === "minecraft:gray_stained_glass_pane") {
-    return label.includes("BANNA Bank Account");
-  }
-  // Coin icons in the first row are selectors; balance icons are display-only.
-  return coins.some(([id]) => item.typeId === id) &&
-    (label.includes("Bank selector") || label.includes("| Balance:"));
-}
-
 function refreshVirtualBank(player, container, selected) {
   const selectorLabels = ["Netherite", "Diamond", "Emerald", "Gold", "Iron", "Silver"];
   for (let i = 0; i < 6; i++) {
-    // Use each real custom coin icon instead of a blank paper placeholder.
-    const item = makeBankUiItem(coins[i][0],
-      (i === selected ? "§a» " : "§f") + selectorLabels[i] + " §8(Bank selector)");
+    const item = makeBankUiItem("minecraft:paper",
+      (i === selected ? "§a» " : "§f") + selectorLabels[i]);
     container.setItem(i, item);
   }
-  container.setItem(9, makeBankUiItem("minecraft:lime_dye", "§a§lDeposit"));
-  container.setItem(10, makeBankUiItem("minecraft:red_dye", "§c§lWithdraw"));
-  container.setItem(13, makeBankUiItem("minecraft:gray_stained_glass_pane", "§fBANNA Bank Account"));
+  container.setItem(6, makeBankUiItem("minecraft:lime_dye", "§a§lDeposit"));
+  container.setItem(7, makeBankUiItem("minecraft:red_dye", "§c§lWithdraw"));
+  container.setItem(8, makeBankUiItem("minecraft:gray_stained_glass_pane", " "));
   for (let i = 0; i < coins.length; i++) {
     const amount = balance(player, coins[i][0]);
     if (amount > 0) {
       const display = new ItemStack(coins[i][0], Math.min(64, amount));
       display.nameTag = "§b" + coins[i][1] + " §7| Balance: " + amount;
-      container.setItem(18 + i, display);
+      container.setItem(9 + i, display);
     } else {
-      container.setItem(18 + i);
+      container.setItem(9 + i);
     }
   }
-  for (let i = 6; i < 9; i++) container.setItem(i);
-  for (let i = 11; i < 13; i++) container.setItem(i);
-  for (let i = 14; i < 18; i++) container.setItem(i);
-  for (let i = 24; i < 27; i++) container.setItem(i);
+  for (let i = 15; i < 18; i++) container.setItem(i);
 }
 
 function clearVirtualCursor(player) {
@@ -224,42 +203,23 @@ function clearVirtualCursor(player) {
   }
 }
 
-function openBank(player, attempt = 0) {
-  if (!playerIsValid(player)) {
-    if (player?.id) playersOpeningBank.delete(player.id);
-    return;
-  }
+function openBank(player) {
+  if (!playerIsValid(player)) return;
   try {
-    const manager = world.virtualContainerManager;
-    if (!manager || typeof manager.create !== "function") {
-      throw new Error("VirtualContainer API در این نسخه در دسترس نیست؛ Beta APIs را بررسی کن.");
-    }
-    const container = manager.create({ size: 27, title: "BANNA Bank" });
+    const container = world.virtualContainerManager.create({
+      size: 18,
+      title: "Main"
+    });
     const session = { player, selected: 0 };
     virtualBankSessions.set(container, session);
     refreshVirtualBank(player, container, session.selected);
     container.open(player);
   } catch (error) {
-    const reason = String(error?.reason ?? error?.message ?? error);
-    const transient = /PlayerNotReady|PreviousScreenClosing|ContainerScreenOpen|PlayerSleeping|UserBusy/i.test(reason);
-    if (transient && attempt < 4) {
-      // The game may still be closing the block's default screen; retry after a short delay.
-      system.runTimeout(() => {
-        if (playerIsValid(player)) openBank(player, attempt + 1);
-      }, 5);
-      return;
-    }
-    playersOpeningBank.delete(player.id);
-    try {
-      player.sendMessage("§c[BANNA] بانک باز نشد: " + reason);
-      player.sendMessage("§7اگر خطا تکرار شد، از متن همین پیام عکس بفرست.");
-    } catch {}
+    player.sendMessage("§c[BANNA] باز کردن صفحهٔ بانک ممکن نشد: " + String(error));
   }
 }
 
-const virtualContainerChangeSignal = world.afterEvents?.virtualContainerItemChange;
-if (virtualContainerChangeSignal?.subscribe) {
-virtualContainerChangeSignal.subscribe((event) => {
+world.afterEvents.virtualContainerItemChange.subscribe((event) => {
   const session = virtualBankSessions.get(event.container);
   if (!session) return;
   const player = event.player;
@@ -270,23 +230,44 @@ virtualContainerChangeSignal.subscribe((event) => {
     const inv = getInventory(player);
     if (!inv) return;
 
-    // Protect every virtual slot: real items must never be overwritten by a UI refresh.
+    // Any real item accidentally moved into a display/button cell is returned.
     const inserted = event.itemStack;
-    if (inserted && !isBankUiItem(inserted)) {
-      const leftover = inv.addItem(inserted);
-      if (leftover) player.dimension.spawnItem(leftover, player.location);
+    if (inserted && event.slot >= 0 && event.slot < 18) {
+      const isUiPaper = inserted.typeId === "minecraft:paper" &&
+        String(inserted.nameTag || "").includes("Netherite") ||
+        String(inserted.nameTag || "").includes("Diamond") ||
+        String(inserted.nameTag || "").includes("Emerald") ||
+        String(inserted.nameTag || "").includes("Gold") ||
+        String(inserted.nameTag || "").includes("Iron") ||
+        String(inserted.nameTag || "").includes("Silver");
+      const isUiButton = (inserted.typeId === "minecraft:lime_dye" ||
+        inserted.typeId === "minecraft:red_dye" ||
+        inserted.typeId === "minecraft:gray_stained_glass_pane") &&
+        String(inserted.nameTag || "").trim().length > 0;
+      if (!isUiPaper && !isUiButton) {
+        const leftover = inv.addItem(inserted);
+        if (leftover) player.dimension.spawnItem(leftover, player.location);
+      }
     }
 
     const cursorItem = clearVirtualCursor(player);
-    if (cursorItem && !isBankUiItem(cursorItem)) {
-      const leftover = inv.addItem(cursorItem);
-      if (leftover) player.dimension.spawnItem(leftover, player.location);
+    if (cursorItem) {
+      const label = String(cursorItem.nameTag || "");
+      const isUi = label.includes("Netherite") || label.includes("Diamond") ||
+        label.includes("Emerald") || label.includes("Gold") ||
+        label.includes("Iron") || label.includes("Silver") ||
+        label.includes("Deposit") || label.includes("Withdraw") ||
+        cursorItem.typeId === "minecraft:gray_stained_glass_pane";
+      if (!isUi) {
+        const leftover = inv.addItem(cursorItem);
+        if (leftover) player.dimension.spawnItem(leftover, player.location);
+      }
     }
 
     const slot = event.slot;
     if (slot >= 0 && slot < 6) {
       session.selected = slot;
-    } else if (slot === 9) {
+    } else if (slot === 6) {
       const [id, name] = coins[session.selected];
       const amount = countCoins(inv, id);
       if (amount > 0) {
@@ -298,7 +279,7 @@ virtualContainerChangeSignal.subscribe((event) => {
       } else {
         player.sendMessage("§e[BANNA] از این نوع سکه در کیف تو نیست.");
       }
-    } else if (slot === 10) {
+    } else if (slot === 7) {
       const [id, name] = coins[session.selected];
       const current = balance(player, id);
       if (current > 0) {
@@ -314,26 +295,11 @@ virtualContainerChangeSignal.subscribe((event) => {
     refreshVirtualBank(player, event.container, session.selected);
   });
 });
-} else {
-  console.warn("[BANNA] virtualContainerItemChange is unavailable; bank slot actions are disabled.");
-}
 
-// Release the open-screen lock only after the virtual bank screen actually closes.
-const virtualContainerCloseSignal = world.afterEvents?.virtualContainerClose;
-if (virtualContainerCloseSignal?.subscribe) {
-  virtualContainerCloseSignal.subscribe((event) => {
-    if (virtualBankSessions.has(event.container) && event.player?.id) {
-      playersOpeningBank.delete(event.player.id);
-      virtualBankSessions.delete(event.container);
-    }
-  });
-}
-world.afterEvents.playerLeave.subscribe((event) => {
-  playersOpeningBank.delete(event.playerId);
-});
+// One guarded entry point for both supported interaction routes.
+// The lock prevents a single tap from opening two forms if both events fire.
+const playersOpeningBank = new Set();
 
-// One guarded entry point for all supported interaction routes.
-// The lock remains active until the virtual bank screen closes.
 function requestBankOpen(player) {
   if (!player || !playerIsValid(player)) return;
   const key = player.id;
@@ -345,22 +311,52 @@ function requestBankOpen(player) {
       playersOpeningBank.delete(key);
       return;
     }
-    try {
-      openBank(player);
-    } catch (error) {
-      playersOpeningBank.delete(key);
-      try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
-    }
+    openBank(player)
+      .catch((error) => {
+        try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
+      })
+      .finally(() => playersOpeningBank.delete(key));
   });
 }
 
-// Use one interaction route only. Opening from the AFTER event avoids
-// restricted before-event context and duplicate requests from multiple listeners.
-world.afterEvents.playerInteractWithBlock.subscribe((event) => {
-  const typeId = event.block?.typeId;
-  if (typeId !== "banna:bank" && typeId !== "banna:bank_top") return;
-  requestBankOpen(event.player);
+// Route A: block custom component (Bedrock custom component API).
+const bankInteraction = {
+  onPlayerInteract(event) {
+    requestBankOpen(event.player);
+  }
+};
+
+system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
+  try {
+    blockComponentRegistry.registerCustomComponent("banna:bank_interact", bankInteraction);
+  } catch (error) {
+    // Keep the global interaction fallback available if component registration fails.
+    console.warn("[BANNA] Bank component registration: " + String(error));
+  }
 });
+
+// Route B: global BEFORE interaction event. The UI is opened in system.run
+// so no form is shown inside the before-event execution context.
+try {
+  world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
+    const typeId = event.block?.typeId;
+    if (typeId !== "banna:bank" && typeId !== "banna:bank_top") return;
+    requestBankOpen(event.player);
+  });
+} catch (error) {
+  console.warn("[BANNA] Before-interaction listener unavailable: " + String(error));
+}
+
+// Route C: global AFTER interaction event.
+try {
+  world.afterEvents.playerInteractWithBlock.subscribe((event) => {
+    const typeId = event.block?.typeId;
+    if (typeId !== "banna:bank" && typeId !== "banna:bank_top") return;
+    requestBankOpen(event.player);
+  });
+} catch (error) {
+  console.warn("[BANNA] After-interaction listener unavailable: " + String(error));
+}
 
 // Place the upper block automatically with the lower ATM block.
 world.afterEvents.playerPlaceBlock.subscribe((event) => {
