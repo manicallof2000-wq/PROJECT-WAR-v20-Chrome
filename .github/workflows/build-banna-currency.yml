@@ -70,13 +70,13 @@ jobs:
           if missing:
               raise SystemExit("Missing resource pack files: " + ", ".join(missing))
           PY
-      - name: Package behavior pack pp 1.0.32
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../pp_1.0.32_1.mcpack .
+      - name: Package behavior pack pp 1.0.33
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../pp_1.0.33_1.mcpack .
       - name: Package resource pack 2
         run: cd Minecraft-Currency/Nin2 && zip -qr ../../BANNA_1.0.19_2.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: pp-bank-and-BANNA-resources-1.0.32
+          name: pp-bank-and-BANNA-resources-1.0.33
           path: |
-            pp_1.0.32_1.mcpack
+            pp_1.0.33_1.mcpack
             BANNA_1.0.19_2.mcpack
