@@ -78,17 +78,12 @@ function compactSlotCount(value) {
 // Six fixed display cells arranged as a 2-by-3 bank tray.
 function sixSlotGrid(amounts) {
   const symbols = ["N", "D", "E", "G", "I", "S"];
-  const rows = [];
-  for (let row = 0; row < 2; row++) {
-    const start = row * 3;
-    const indexes = [start, start + 1, start + 2];
-    rows.push([
-      indexes.map(() => "┌───────┐").join("  "),
-      indexes.map((i) => "│ " + symbols[i] + ":" + compactSlotCount(amounts[i]).padStart(4, " ") + "│").join("  "),
-      indexes.map(() => "└───────┘").join("  ")
-    ].join("\n"));
-  }
-  return rows.join("\n\n");
+  const indexes = [0, 1, 2, 3, 4, 5];
+  return [
+    indexes.map(() => "┌───────┐").join(" "),
+    indexes.map((i) => "│ " + symbols[i] + ":" + compactSlotCount(amounts[i]).padStart(4, " ") + "│").join(" "),
+    indexes.map(() => "└───────┘").join(" ")
+  ].join("\\n");
 }
 
 
