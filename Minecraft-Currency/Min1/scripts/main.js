@@ -1,5 +1,5 @@
 import { world, ItemStack, system } from "@minecraft/server";
-import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { ActionFormData, MessageFormData, ModalFormData } from "@minecraft/server-ui";
 
 const coins = [
   ["banna:netherite_coin", "Netherite"],
@@ -76,14 +76,25 @@ function compactSlotCount(value) {
 }
 
 // Six fixed display cells arranged as a 2-by-3 bank tray.
+// Six fixed display cells arranged horizontally in one row.
 function sixSlotGrid(amounts) {
   const symbols = ["N", "D", "E", "G", "I", "S"];
-  const indexes = [0, 1, 2, 3, 4, 5];
+  const cells = symbols.map((symbol, i) =>
+    "§8┌─────┐§r"
+  );
+  const values = symbols.map((symbol, i) =>
+    "§8│§f" + symbol + ":" + compactSlotCount(amounts[i]).padStart(2, " ") + "§8│§r"
+  );
+  const bottoms = symbols.map(() => "§8└─────┘§r");
   return [
-    indexes.map(() => "┌───────┐").join(" "),
-    indexes.map((i) => "│ " + symbols[i] + ":" + compactSlotCount(amounts[i]).padStart(4, " ") + "│").join(" "),
-    indexes.map(() => "└───────┘").join(" ")
-  ].join("\\n");
+    cells.join(" "),
+    values.join(" "),
+    bottoms.join(" ")
+  ].join("\n");
+}
+
+function bankAccountSlotRow() {
+  return Array.from({ length: 6 }, () => "§8[     ]§r").join(" ");
 }
 
 
@@ -157,16 +168,18 @@ async function openBank(player) {
     return;
   }
 
-  const bankCounts = coins.map(([id]) => balance(player, id));
   const symbols = ["N", "D", "E", "G", "I", "S"];
-  const legend = coins.map(([id, name], i) => symbols[i] + "=" + name).join("   ");
-  const menu = new ActionFormData()
-    .title("§l§bBANNA ATM")
-    .body("§fموجودی حساب بانّا\n§7هر خانه مخصوص یک نوع سکه است.\n\n" +
-      sixSlotGrid(bankCounts) + "\n\n§f" + legend +
-      "\n\n§7برای انجام عملیات یکی از دکمه‌ها را بزن:");
-  menu.button("§a§l▣ واریز");
-  menu.button("§e§l▣ برداشت");
+  const currencyRow = symbols.map((symbol) => "§8[ §f" + symbol + " §8]§r").join(" ");
+  const menu = new MessageFormData()
+    .title("Main")
+    .body(
+      "§fWithdraw or Deposit\n\n" +
+      currencyRow + "\n\n" +
+      "§fBANNA's Bank Account\n" +
+      bankAccountSlotRow()
+    )
+    .button1("§a§lDeposit")
+    .button2("§c§lWithdraw");
   const result = await menu.show(player);
   if (result.canceled || !playerIsValid(player)) return;
 
