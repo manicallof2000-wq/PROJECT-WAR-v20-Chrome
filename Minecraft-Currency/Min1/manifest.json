@@ -7,7 +7,7 @@
     "version": [
       1,
       0,
-      33
+      34
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         0,
-        33
+        34
       ]
     },
     {
@@ -32,7 +32,7 @@
       "version": [
         1,
         0,
-        33
+        34
       ],
       "entry": "scripts/main.js"
     }
@@ -40,7 +40,7 @@
   "dependencies": [
     {
       "module_name": "@minecraft/server",
-      "version": "beta"
+      "version": "2.13.0-beta"
     },
     {
       "module_name": "@minecraft/server-ui",
