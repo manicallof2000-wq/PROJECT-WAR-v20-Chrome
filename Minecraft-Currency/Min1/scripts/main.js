@@ -80,12 +80,12 @@ function compactSlotCount(value) {
 function sixSlotGrid(amounts) {
   const symbols = ["N", "D", "E", "G", "I", "S"];
   const cells = symbols.map((symbol, i) =>
-    "§8┌─────┐§r"
+    "§8┌──┐§r"
   );
   const values = symbols.map((symbol, i) =>
-    "§8│§f" + symbol + ":" + compactSlotCount(amounts[i]).padStart(2, " ") + "§8│§r"
+    "§8│§f" + symbol + " §8│§r"
   );
-  const bottoms = symbols.map(() => "§8└─────┘§r");
+  const bottoms = symbols.map(() => "§8└──┘§r");
   return [
     cells.join(" "),
     values.join(" "),
@@ -94,7 +94,7 @@ function sixSlotGrid(amounts) {
 }
 
 function bankAccountSlotRow() {
-  return Array.from({ length: 6 }, () => "§8[     ]§r").join(" ");
+  return Array.from({ length: 6 }, () => "§8[   ]§r").join(" ");
 }
 
 
