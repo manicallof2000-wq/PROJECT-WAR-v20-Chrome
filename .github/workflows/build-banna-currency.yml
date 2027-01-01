@@ -78,5 +78,5 @@ jobs:
         with:
           name: pp-bank-and-BANNA-resources-1.0.28
           path: |
-            pp_1.0.28_4.mcpack
+            pp_1.0.28_5.mcpack
             BANNA_1.0.19_2.mcpack
