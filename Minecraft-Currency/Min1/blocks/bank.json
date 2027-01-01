@@ -31,8 +31,7 @@
         "seconds_to_destroy": 3
       },
       "minecraft:collision_box": true,
-      "minecraft:selection_box": true,
-      "banna:bank_interact": {}
+      "minecraft:selection_box": true
     }
   }
 }
