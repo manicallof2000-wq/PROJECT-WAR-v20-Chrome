@@ -175,20 +175,23 @@ function refreshVirtualBank(player, container, selected) {
       (i === selected ? "§a» " : "§f") + selectorLabels[i]);
     container.setItem(i, item);
   }
-  container.setItem(6, makeBankUiItem("minecraft:lime_dye", "§a§lDeposit"));
-  container.setItem(7, makeBankUiItem("minecraft:red_dye", "§c§lWithdraw"));
-  container.setItem(8, makeBankUiItem("minecraft:gray_stained_glass_pane", " "));
+  container.setItem(9, makeBankUiItem("minecraft:lime_dye", "§a§lDeposit"));
+  container.setItem(10, makeBankUiItem("minecraft:red_dye", "§c§lWithdraw"));
+  container.setItem(13, makeBankUiItem("minecraft:gray_stained_glass_pane", "§fBANNA Bank Account"));
   for (let i = 0; i < coins.length; i++) {
     const amount = balance(player, coins[i][0]);
     if (amount > 0) {
       const display = new ItemStack(coins[i][0], Math.min(64, amount));
       display.nameTag = "§b" + coins[i][1] + " §7| Balance: " + amount;
-      container.setItem(9 + i, display);
+      container.setItem(18 + i, display);
     } else {
-      container.setItem(9 + i);
+      container.setItem(18 + i);
     }
   }
-  for (let i = 15; i < 18; i++) container.setItem(i);
+  for (let i = 6; i < 9; i++) container.setItem(i);
+  for (let i = 11; i < 13; i++) container.setItem(i);
+  for (let i = 14; i < 18; i++) container.setItem(i);
+  for (let i = 24; i < 27; i++) container.setItem(i);
 }
 
 function clearVirtualCursor(player) {
@@ -207,7 +210,7 @@ function openBank(player) {
   if (!playerIsValid(player)) return;
   try {
     const container = world.virtualContainerManager.create({
-      size: 18,
+      size: 27,
       title: "Main"
     });
     const session = { player, selected: 0 };
@@ -267,7 +270,7 @@ world.afterEvents.virtualContainerItemChange.subscribe((event) => {
     const slot = event.slot;
     if (slot >= 0 && slot < 6) {
       session.selected = slot;
-    } else if (slot === 6) {
+    } else if (slot === 9) {
       const [id, name] = coins[session.selected];
       const amount = countCoins(inv, id);
       if (amount > 0) {
@@ -279,7 +282,7 @@ world.afterEvents.virtualContainerItemChange.subscribe((event) => {
       } else {
         player.sendMessage("§e[BANNA] از این نوع سکه در کیف تو نیست.");
       }
-    } else if (slot === 7) {
+    } else if (slot === 10) {
       const [id, name] = coins[session.selected];
       const current = balance(player, id);
       if (current > 0) {
