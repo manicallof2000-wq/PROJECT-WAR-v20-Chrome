@@ -355,44 +355,13 @@ function requestBankOpen(player) {
   });
 }
 
-// Route A: block custom component (Bedrock custom component API).
-const bankInteraction = {
-  onPlayerInteract(event) {
-    requestBankOpen(event.player);
-  }
-};
-
-system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
-  try {
-    blockComponentRegistry.registerCustomComponent("banna:bank_interact", bankInteraction);
-  } catch (error) {
-    // Keep the global interaction fallback available if component registration fails.
-    console.warn("[BANNA] Bank component registration: " + String(error));
-  }
+// Use one interaction route only. Opening from the AFTER event avoids
+// restricted before-event context and duplicate requests from multiple listeners.
+world.afterEvents.playerInteractWithBlock.subscribe((event) => {
+  const typeId = event.block?.typeId;
+  if (typeId !== "banna:bank" && typeId !== "banna:bank_top") return;
+  requestBankOpen(event.player);
 });
-
-// Route B: global BEFORE interaction event. The UI is opened in system.run
-// so no form is shown inside the before-event execution context.
-try {
-  world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
-    const typeId = event.block?.typeId;
-    if (typeId !== "banna:bank" && typeId !== "banna:bank_top") return;
-    requestBankOpen(event.player);
-  });
-} catch (error) {
-  console.warn("[BANNA] Before-interaction listener unavailable: " + String(error));
-}
-
-// Route C: global AFTER interaction event.
-try {
-  world.afterEvents.playerInteractWithBlock.subscribe((event) => {
-    const typeId = event.block?.typeId;
-    if (typeId !== "banna:bank" && typeId !== "banna:bank_top") return;
-    requestBankOpen(event.player);
-  });
-} catch (error) {
-  console.warn("[BANNA] After-interaction listener unavailable: " + String(error));
-}
 
 // Place the upper block automatically with the lower ATM block.
 world.afterEvents.playerPlaceBlock.subscribe((event) => {
