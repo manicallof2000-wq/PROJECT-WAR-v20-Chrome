@@ -206,19 +206,32 @@ function clearVirtualCursor(player) {
   }
 }
 
-function openBank(player) {
+function openBank(player, attempt = 0) {
   if (!playerIsValid(player)) return;
   try {
-    const container = world.virtualContainerManager.create({
-      size: 27,
-      title: "Main"
-    });
+    const manager = world.virtualContainerManager;
+    if (!manager || typeof manager.create !== "function") {
+      throw new Error("VirtualContainer API در این نسخه در دسترس نیست؛ Beta APIs را بررسی کن.");
+    }
+    const container = manager.create({ size: 27, title: "Main" });
     const session = { player, selected: 0 };
     virtualBankSessions.set(container, session);
     refreshVirtualBank(player, container, session.selected);
     container.open(player);
   } catch (error) {
-    player.sendMessage("§c[BANNA] باز کردن صفحهٔ بانک ممکن نشد: " + String(error));
+    const reason = String(error?.reason ?? error?.message ?? error);
+    const transient = /PlayerNotReady|PreviousScreenClosing|ContainerScreenOpen|PlayerSleeping|UserBusy/i.test(reason);
+    if (transient && attempt < 4) {
+      // The game may still be closing the block's default screen; retry after a short delay.
+      system.runTimeout(() => {
+        if (playerIsValid(player)) openBank(player, attempt + 1);
+      }, 5);
+      return;
+    }
+    try {
+      player.sendMessage("§c[BANNA] بانک باز نشد: " + reason);
+      player.sendMessage("§7اگر خطا تکرار شد، از متن همین پیام عکس بفرست.");
+    } catch {}
   }
 }
 
