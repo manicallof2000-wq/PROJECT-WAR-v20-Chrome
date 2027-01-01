@@ -314,11 +314,13 @@ function requestBankOpen(player) {
       playersOpeningBank.delete(key);
       return;
     }
-    openBank(player)
-      .catch((error) => {
-        try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
-      })
-      .finally(() => playersOpeningBank.delete(key));
+    try {
+      openBank(player);
+    } catch (error) {
+      try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
+    } finally {
+      playersOpeningBank.delete(key);
+    }
   });
 }
 
