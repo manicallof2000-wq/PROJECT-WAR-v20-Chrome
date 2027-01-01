@@ -161,6 +161,10 @@ async function openDepositBag(player) {
 }
 
 const virtualBankSessions = new WeakMap();
+const playersOpeningBank = new Set();
+
+// Keep the per-player lock for the entire time the bank screen is open.
+// The lock is released only by the virtual-container close event.
 
 function makeBankUiItem(typeId, label) {
   const item = new ItemStack(typeId, 1);
@@ -207,7 +211,10 @@ function clearVirtualCursor(player) {
 }
 
 function openBank(player, attempt = 0) {
-  if (!playerIsValid(player)) return;
+  if (!playerIsValid(player)) {
+    if (player?.id) playersOpeningBank.delete(player.id);
+    return;
+  }
   try {
     const manager = world.virtualContainerManager;
     if (!manager || typeof manager.create !== "function") {
@@ -228,6 +235,7 @@ function openBank(player, attempt = 0) {
       }, 5);
       return;
     }
+    playersOpeningBank.delete(player.id);
     try {
       player.sendMessage("§c[BANNA] بانک باز نشد: " + reason);
       player.sendMessage("§7اگر خطا تکرار شد، از متن همین پیام عکس بفرست.");
@@ -251,13 +259,10 @@ virtualContainerChangeSignal.subscribe((event) => {
     // Any real item accidentally moved into a display/button cell is returned.
     const inserted = event.itemStack;
     if (inserted && event.slot >= 0 && event.slot < 18) {
+      const insertedLabel = String(inserted.nameTag || "");
       const isUiPaper = inserted.typeId === "minecraft:paper" &&
-        String(inserted.nameTag || "").includes("Netherite") ||
-        String(inserted.nameTag || "").includes("Diamond") ||
-        String(inserted.nameTag || "").includes("Emerald") ||
-        String(inserted.nameTag || "").includes("Gold") ||
-        String(inserted.nameTag || "").includes("Iron") ||
-        String(inserted.nameTag || "").includes("Silver");
+        ["Netherite", "Diamond", "Emerald", "Gold", "Iron", "Silver"]
+          .some((label) => insertedLabel.includes(label));
       const isUiButton = (inserted.typeId === "minecraft:lime_dye" ||
         inserted.typeId === "minecraft:red_dye" ||
         inserted.typeId === "minecraft:gray_stained_glass_pane") &&
@@ -317,10 +322,22 @@ virtualContainerChangeSignal.subscribe((event) => {
   console.warn("[BANNA] virtualContainerItemChange is unavailable; bank slot actions are disabled.");
 }
 
-// One guarded entry point for both supported interaction routes.
-// The lock prevents a single tap from opening two forms if both events fire.
-const playersOpeningBank = new Set();
+// Release the open-screen lock only after the virtual bank screen actually closes.
+const virtualContainerCloseSignal = world.afterEvents?.virtualContainerClose;
+if (virtualContainerCloseSignal?.subscribe) {
+  virtualContainerCloseSignal.subscribe((event) => {
+    if (virtualBankSessions.has(event.container) && event.player?.id) {
+      playersOpeningBank.delete(event.player.id);
+      virtualBankSessions.delete(event.container);
+    }
+  });
+}
+world.afterEvents.playerLeave.subscribe((event) => {
+  playersOpeningBank.delete(event.playerId);
+});
 
+// One guarded entry point for all supported interaction routes.
+// The lock remains active until the virtual bank screen closes.
 function requestBankOpen(player) {
   if (!player || !playerIsValid(player)) return;
   const key = player.id;
@@ -335,9 +352,8 @@ function requestBankOpen(player) {
     try {
       openBank(player);
     } catch (error) {
-      try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
-    } finally {
       playersOpeningBank.delete(key);
+      try { player.sendMessage("§c[BANNA] خطای بانک: " + String(error)); } catch {}
     }
   });
 }
