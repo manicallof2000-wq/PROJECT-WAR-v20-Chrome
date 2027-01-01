@@ -160,63 +160,141 @@ async function openDepositBag(player) {
   }
 }
 
-async function openBank(player) {
-  if (!playerIsValid(player)) return;
-  const inv = getInventory(player);
-  if (!inv) {
-    player.sendMessage("§c[BANNA] کوله‌پشتی بازیکن در دسترس نیست.");
-    return;
-  }
+const virtualBankSessions = new WeakMap();
 
-  const symbols = ["N", "D", "E", "G", "I", "S"];
-  const currencyRow = symbols.map((symbol) => "§8[ §f" + symbol + " §8]§r").join(" ");
-  const menu = new MessageFormData()
-    .title("Main")
-    .body(
-      "§fWithdraw or Deposit\n\n" +
-      currencyRow + "\n\n" +
-      "§fBANNA's Bank Account\n" +
-      bankAccountSlotRow()
-    )
-    .button1("§a§lDeposit")
-    .button2("§c§lWithdraw");
-  const result = await menu.show(player);
-  if (result.canceled || !playerIsValid(player)) return;
-
-  if (result.selection === 0) {
-    await openDepositBag(player);
-    return;
-  }
-
-  if (result.selection === 1) {
-    const withdrawForm = new ModalFormData()
-      .title("§l§eبرداشت از بانک")
-      .dropdown("نوع سکه", coins.map(c => c[1]), 0)
-      .textField("تعداد برای برداشت", "مثلاً 10", "1");
-    const answer = await withdrawForm.show(player);
-    if (answer.canceled || !playerIsValid(player)) return;
-    const index = Number(answer.formValues[0]);
-    const amount = Math.floor(Number(answer.formValues[1]));
-    const coin = coins[index];
-    if (!coin || !Number.isSafeInteger(amount) || amount < 1) {
-      player.sendMessage("§c[BANNA] تعداد واردشده معتبر نیست.");
-      return;
-    }
-    const current = balance(player, coin[0]);
-    if (amount > current) {
-      player.sendMessage("§c[BANNA] موجودی حساب کافی نیست. موجودی: "+current);
-      return;
-    }
-    const added = giveCoins(player, coin[0], amount);
-    setBalance(player, coin[0], current - added);
-    player.sendMessage("§a[BANNA] "+added+" سکه "+coin[1]+" برداشت شد.");
-    if (added < amount) player.sendMessage("§eفضای کیف پر بود؛ فقط "+added+" سکه تحویل شد.");
-    return;
-  }
-
-  const lines = coins.map(c => "§f"+c[1]+": §b"+balance(player, c[0])).join("\n");
-  await new ActionFormData().title("§l§bموجودی بانک").body(lines).button("بازگشت").show(player);
+function makeBankUiItem(typeId, label) {
+  const item = new ItemStack(typeId, 1);
+  item.nameTag = "§r§f" + label;
+  return item;
 }
+
+function refreshVirtualBank(player, container, selected) {
+  const selectorLabels = ["Netherite", "Diamond", "Emerald", "Gold", "Iron", "Silver"];
+  for (let i = 0; i < 6; i++) {
+    const item = makeBankUiItem("minecraft:paper",
+      (i === selected ? "§a» " : "§f") + selectorLabels[i]);
+    container.setItem(i, item);
+  }
+  container.setItem(6, makeBankUiItem("minecraft:lime_dye", "§a§lDeposit"));
+  container.setItem(7, makeBankUiItem("minecraft:red_dye", "§c§lWithdraw"));
+  container.setItem(8, makeBankUiItem("minecraft:gray_stained_glass_pane", " "));
+  for (let i = 0; i < coins.length; i++) {
+    const amount = balance(player, coins[i][0]);
+    if (amount > 0) {
+      const display = new ItemStack(coins[i][0], Math.min(64, amount));
+      display.nameTag = "§b" + coins[i][1] + " §7| Balance: " + amount;
+      container.setItem(9 + i, display);
+    } else {
+      container.setItem(9 + i);
+    }
+  }
+  for (let i = 15; i < 18; i++) container.setItem(i);
+}
+
+function clearVirtualCursor(player) {
+  try {
+    const cursor = player.getComponent("minecraft:cursor_inventory")?.container;
+    if (!cursor) return undefined;
+    const item = cursor.getItem(0);
+    cursor.setItem(0);
+    return item;
+  } catch {
+    return undefined;
+  }
+}
+
+function openBank(player) {
+  if (!playerIsValid(player)) return;
+  try {
+    const container = world.virtualContainerManager.create({
+      size: 18,
+      title: "Main"
+    });
+    const session = { player, selected: 0 };
+    virtualBankSessions.set(container, session);
+    refreshVirtualBank(player, container, session.selected);
+    container.open(player);
+  } catch (error) {
+    player.sendMessage("§c[BANNA] باز کردن صفحهٔ بانک ممکن نشد: " + String(error));
+  }
+}
+
+world.afterEvents.virtualContainerItemChange.subscribe((event) => {
+  const session = virtualBankSessions.get(event.container);
+  if (!session) return;
+  const player = event.player;
+  if (!playerIsValid(player)) return;
+
+  system.run(() => {
+    if (!playerIsValid(player)) return;
+    const inv = getInventory(player);
+    if (!inv) return;
+
+    // Any real item accidentally moved into a display/button cell is returned.
+    const inserted = event.itemStack;
+    if (inserted && event.slot >= 0 && event.slot < 18) {
+      const isUiPaper = inserted.typeId === "minecraft:paper" &&
+        String(inserted.nameTag || "").includes("Netherite") ||
+        String(inserted.nameTag || "").includes("Diamond") ||
+        String(inserted.nameTag || "").includes("Emerald") ||
+        String(inserted.nameTag || "").includes("Gold") ||
+        String(inserted.nameTag || "").includes("Iron") ||
+        String(inserted.nameTag || "").includes("Silver");
+      const isUiButton = (inserted.typeId === "minecraft:lime_dye" ||
+        inserted.typeId === "minecraft:red_dye" ||
+        inserted.typeId === "minecraft:gray_stained_glass_pane") &&
+        String(inserted.nameTag || "").trim().length > 0;
+      if (!isUiPaper && !isUiButton) {
+        const leftover = inv.addItem(inserted);
+        if (leftover) player.dimension.spawnItem(leftover, player.location);
+      }
+    }
+
+    const cursorItem = clearVirtualCursor(player);
+    if (cursorItem) {
+      const label = String(cursorItem.nameTag || "");
+      const isUi = label.includes("Netherite") || label.includes("Diamond") ||
+        label.includes("Emerald") || label.includes("Gold") ||
+        label.includes("Iron") || label.includes("Silver") ||
+        label.includes("Deposit") || label.includes("Withdraw") ||
+        cursorItem.typeId === "minecraft:gray_stained_glass_pane";
+      if (!isUi) {
+        const leftover = inv.addItem(cursorItem);
+        if (leftover) player.dimension.spawnItem(leftover, player.location);
+      }
+    }
+
+    const slot = event.slot;
+    if (slot >= 0 && slot < 6) {
+      session.selected = slot;
+    } else if (slot === 6) {
+      const [id, name] = coins[session.selected];
+      const amount = countCoins(inv, id);
+      if (amount > 0) {
+        const removed = removeCoins(inv, id, amount);
+        if (removed > 0) {
+          setBalance(player, id, balance(player, id) + removed);
+          player.sendMessage("§a[BANNA] " + removed + " سکه " + name + " واریز شد.");
+        }
+      } else {
+        player.sendMessage("§e[BANNA] از این نوع سکه در کیف تو نیست.");
+      }
+    } else if (slot === 7) {
+      const [id, name] = coins[session.selected];
+      const current = balance(player, id);
+      if (current > 0) {
+        const added = giveCoins(player, id, current);
+        setBalance(player, id, current - added);
+        player.sendMessage("§a[BANNA] " + added + " سکه " + name + " برداشت شد.");
+        if (added < current) player.sendMessage("§eفضای کیف پر بود؛ باقی پول در بانک ماند.");
+      } else {
+        player.sendMessage("§e[BANNA] از این نوع سکه در حساب بانکی نیست.");
+      }
+    }
+
+    refreshVirtualBank(player, event.container, session.selected);
+  });
+});
 
 // One guarded entry point for both supported interaction routes.
 // The lock prevents a single tap from opening two forms if both events fire.
