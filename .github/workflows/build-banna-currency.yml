@@ -49,7 +49,6 @@ jobs:
                       d.ellipse((x-1, y-1, x+1, y+1), fill=shine + (255,))
               im.save(out / (name + ".png"))
           PY
-          # Keep the root terrain_texture.json: Bedrock needs it to map the ATM texture.
           rm -f Minecraft-Currency/Nin2/textures/blocks/atm.png.base64
       - name: Validate scripts and both packs
         run: |
@@ -71,13 +70,13 @@ jobs:
           if missing:
               raise SystemExit("Missing resource pack files: " + ", ".join(missing))
           PY
-      - name: Package behavior pack 4
-        run: cd Minecraft-Currency/Min1 && zip -qr ../../BANNA_1.0.26_4.mcpack .
+      - name: Package behavior pack pp 1.0.27
+        run: cd Minecraft-Currency/Min1 && zip -qr ../../pp_1.0.27_4.mcpack .
       - name: Package resource pack 2
         run: cd Minecraft-Currency/Nin2 && zip -qr ../../BANNA_1.0.19_2.mcpack .
       - uses: actions/upload-artifact@v4
         with:
-          name: BANNA-packs-4-and-2-1.0.26
+          name: pp-bank-and-BANNA-resources-1.0.27
           path: |
-            BANNA_1.0.26_4.mcpack
+            pp_1.0.27_4.mcpack
             BANNA_1.0.19_2.mcpack
